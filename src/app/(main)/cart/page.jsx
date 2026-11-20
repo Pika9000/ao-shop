@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { useCart } from "../../components/CartContext"
+import { useCart } from "../../../components/CartContext"
 
 const formatVND = (amount) =>
   new Intl.NumberFormat("vi-VN", {
