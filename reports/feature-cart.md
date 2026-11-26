@@ -2,8 +2,8 @@
 
 - **Nhánh gốc:** `main` (`324ba64`)
 - **Nhánh làm việc:** `feature/cart`
-- **Ngày thực hiện:** 2026-11-20
-- **Mục tiêu:** Bổ sung hệ thống API Giỏ hàng (CRUD + kiểm tra tồn kho từ MySQL), giao diện UI `/cart`, cập nhật đặc tả [API_SPECIFICATION.md](../API_SPECIFICATION.md), triển khai trọn bộ 5 API thanh toán **VietQR & MoMo**, và gộp nhánh `origin/feature-back` (`72b8bb9`) vào `feature/cart`.
+- **Ngày thực hiện:** 2026-11-20 – 2026-11-27
+- **Mục tiêu:** Bổ sung hệ thống API Giỏ hàng (CRUD + kiểm tra tồn kho từ MySQL), giao diện UI `/cart`, cập nhật đặc tả [API_SPECIFICATION.md](../API_SPECIFICATION.md), triển khai trọn bộ 5 API thanh toán **VietQR & MoMo**, gộp & đồng bộ cập nhật mới nhất từ nhánh `origin/feature-back` (`6a547a4`) vào `feature/cart`, và đẩy schema Prisma mới lên MySQL `ao_db`.
 
 ---
 
@@ -25,19 +25,23 @@
 - `tests/payment-api.test.mjs`: Script tự kiểm tra end-to-end 5 API VietQR & MoMo (gọi thật tới MoMo Sandbox và xác nhận trạng thái trong MySQL).
 - `reports/feature-cart.md`: File báo cáo thay đổi của nhánh `feature/cart`.
 
-### Chỉnh sửa & Gộp từ `origin/feature-back` (`72b8bb9`)
-- **Gộp toàn bộ Backend/Auth/UI của `origin/feature-back`:** API Auth JWT/OTP (`/api/auth/*`), API Sản phẩm (`/api/products`), Đơn hàng (`/api/orders`), Voucher (`/api/voucher/*`, `/api/admin/voucher/*`), `src/services/*`, `src/lib/auth.ts`, `src/lib/jwt.ts`, `src/lib/validators/*`, `src/middleware.ts`, các trang `(auth)` (`/login`, `/register`, `/forgot-password`) và `(main)` (`/`, `/best-selling-product`, `/category-sale`), `src/components/Nav.tsx` và bộ ảnh `public/images/*`.
+### Chỉnh sửa & Gộp từ `origin/feature-back` (`72b8bb9` → `6a547a4`)
+- **Gộp toàn bộ Backend/Auth/UI của `origin/feature-back`:** API Auth JWT/OTP (`/api/auth/*`, thêm `/api/auth/logout`, phân quyền `Role`), API Địa chỉ (`/api/addresses/*`), API Giỏ hàng DB (`/api/cart/[itemId]`), API Sản phẩm (`/api/products`), Đơn hàng (`/api/orders`, `/api/orders/[id]/cancel`), Voucher (`/api/voucher/*`, `/api/admin/voucher/*`), `src/services/*`, `src/lib/auth.ts`, `src/lib/jwt.ts`, `src/lib/validators/*`, `src/middleware.ts`, các trang `(auth)` (`/login`, `/register`, `/forgot-password`) và `(main)` (`/`, `/best-selling-product`, `/category-sale`), `src/components/Nav.tsx`, `ProductCard.tsx`, `ProductSection.tsx` và bộ ảnh `public/images/*`.
 - **Xử lý xung đột & tích hợp sau khi merge:**
   - `src/components/Navbar.jsx`: Xóa file cũ theo nhánh `feature-back` (đã thay bằng `src/components/Nav.tsx`).
   - `src/app/(main)/cart/page.tsx`: Xóa file khung tĩnh 25 dòng của `feature-back`, giữ trang `src/app/(main)/cart/page.jsx` hoàn chỉnh (cập nhật đường dẫn import `../../../components/CartContext`) để tránh trùng route `/cart`.
+  - `src/app/api/cart/route.ts`: Xóa file trùng route với `src/app/api/cart/route.js` (giữ `route.js` để phục vụ `CartContext`, `/cart` và VietQR/MoMo).
+  - `src/services/cart.service.ts`: Bỏ các tham chiếu `slug` không tồn tại trên model `Product` (`product.select` và `formattedItems`).
   - `src/lib/prisma.ts`: Giữ `export const prisma` của `feature-back` và bổ sung lại `export default prisma;` để tương thích cả code cũ (`admin`, `cart`, `payments`, `nextauth`) lẫn code mới.
-  - `src/app/layout.tsx`: Bọc `{children}` bằng `<Providers><CartProvider>{children}</CartProvider></Providers>` để `useCart()` hoạt động toàn ứng dụng.
+  - `src/app/(main)/layout.tsx`: Bỏ cặp thẻ `<html lang="vi"><body>` bị lồng trong `src/app/layout.tsx` (đổi thành `MainLayout` trả về fragment `<>`).
+  - `src/app/layout.tsx`: Giải quyết xung đột merge, giữ `bootstrap.min.css` + Bootstrap JS `<Script>` của `origin/feature-back` và bọc `<CartProvider>{children}</CartProvider>` (bỏ `Providers` đã bị xóa ở `origin/feature-back`).
+  - `src/app/(auth)/register/page.tsx`: Sửa `type="confirmPassword"` thành `type="password"` ở ô xác nhận mật khẩu.
   - `src/middleware.ts`: Tạm bỏ `"/cart/:path*"` khỏi `config.matcher` (kèm comment `shortcut:`) để khách chưa đăng nhập vẫn xem được `/cart` cookie và nhận redirect từ MoMo Sandbox.
   - `src/lib/validators/order.validator.ts`: Đổi `"PAYPAL"` thành `"MOMO"` trong `paymentMethodSchema`.
   - `src/components/CartContext.jsx`: Bỏ lưu tạm bằng `localStorage`, đồng bộ toàn bộ thao tác (`refreshCart`, `addToCart`, `updateQuantity`, `removeItem`, `clearCart`) qua API `/api/cart`.
   - `src/app/globals.css`: Gộp CSS reset mới của `feature-back` với phần `.admin-*` / `.cart-*`, đồng thời thêm `.page-title` và căn giữa khung `.admin-container` / `.cart-container`.
-  - `prisma/schema.prisma`: Gộp model `User.passwordHash`, `Voucher`, snapshot `OrderItem`, xóa `Product.orderItems` dư và giữ `PaymentMethod.MOMO`.
-  - `package.json` & `package-lock.json`: Bổ sung `bcryptjs` và cập nhật `next@16.4.6` (`npm install`).
+  - `prisma/schema.prisma`: Gộp `enum Role`, `User.role`, `User.passwordHash`, `Voucher`, snapshot `OrderItem`, xóa `Product.orderItems` dư, giữ `PaymentMethod.MOMO`, giữ tạm `Product.stockQuantity` (`shortcut:`) song song với `ProductVariant`, và đồng bộ xuống MySQL `ao_db` bằng `npx prisma db push && npx prisma generate`.
+  - `package.json` & `package-lock.json`: Bổ sung `bcryptjs`, `bootstrap`, `swiper` và cập nhật `next@16.4.6` (`npm install`).
   - `API_SPECIFICATION.md`: Nâng lên `v1.1`, cập nhật enum `paymentMethod` (`"COD"`, `"VIETQR"`, `"MOMO"`) và thay thế Phần V từ PayPal sang đặc tả 5 endpoint cho **VietQR & MoMo** (`/payments/vietqr/generate`, `/payments/vietqr/confirm`, `/payments/momo/create`, `/payments/momo/ipn`, `/payments/momo/verify`).
 
 ---
@@ -75,14 +79,15 @@ Tất cả API trả về envelope JSON thống nhất `{ success, message, data
 
 ---
 
-## 4. Kết quả kiểm thử sau khi gộp `feature-back` (đã chạy trên máy)
+## 4. Kết quả kiểm thử sau khi gộp `origin/feature-back` (`6a547a4`)
 
+- `npx prisma validate`, `npx prisma db push` và `npx prisma generate` (đồng bộ MySQL `ao_db` với schema mới gồm `users.role`, `vouchers`, `product_variants`, `carts`, `payments` và `products.stock_quantity`): **Pass (exit code 0)**.
 - `node --check` cho toàn bộ 4 file JS giỏ hàng và 6 file JS thanh toán (`src/lib/cart.js`, `src/lib/payment.js`, 3 route `/api/cart/...`, 5 route `/api/payments/...`): **Pass (exit code 0)**.
-- `npm install` (cài thêm `bcryptjs` và đồng bộ `next@16.4.6`): **Pass (exit code 0)**.
+- `npm install bootstrap swiper` (bổ sung 2 gói giao diện thiếu trong `package.json` của `feature-back`): **Pass (`added 3 packages`, exit code 0)**.
 - Khởi động lại server `npm run dev` (`Next.js 16.4.6 Turbopack` trên `http://localhost:3000`) và chạy kiểm thử tích hợp:
   - `node --env-file=.env tests/cart-api.test.mjs`: **Pass (`ALL CART API & UI CHECKS PASSED`)**.
   - `node --env-file=.env tests/payment-api.test.mjs`: **Pass (`ALL VIETQR & MOMO PAYMENT API CHECKS PASSED`)** — gồm gọi thật MoMo Sandbox v2 (`test-payment.momo.vn`) và cập nhật trạng thái đơn tạm `PAID` trong MySQL.
-  - Kiểm tra HTTP trạng thái các trang chính: `/` (`200`), `/login` (`200`), `/admin/login` (`200`), `/cart` (`200`).
+  - Kiểm tra HTTP trạng thái các trang chính: `/` (`200`), `/login` (`200`), `/register` (`200`), `/admin/login` (`200`), `/cart` (`200`).
 
 ---
 
@@ -90,6 +95,6 @@ Tất cả API trả về envelope JSON thống nhất `{ success, message, data
 
 - **Lưu giỏ hàng bằng cookie `httpOnly` (`ao_cart`):** Do DB MySQL hiện tại trên nhánh `main` chưa migrate các bảng `carts`, `cart_items`, `product_variants` và chưa cấu hình xong User Auth, giỏ hàng tạm thời lưu danh sách `[{ productId, quantity }]` trong cookie `ao_cart` (đã gắn comment `shortcut:` trong `src/lib/cart.js`). Giá và tồn kho luôn được truy vấn lại từ MySQL phía server.
 - **Fallback key MoMo Sandbox & thông tin ngân hàng VietQR:** `src/lib/payment.js` dùng thông tin ngân hàng placeholder và bộ key MoMo Sandbox công khai (`MOMOBKUN20180529`) làm mặc định khi chưa khai báo env vars (đã gắn `shortcut:`). Cần cấu hình key thật và `VIETQR_WEBHOOK_SECRET` trong `.env` trước khi đưa lên production.
-- **Chưa lưu vào bảng `payments` & chưa push schema mới lên `ao_db`:** Chưa chạy `npx prisma db push` / `npx prisma generate` cho schema vừa gộp từ `feature-back` (`User.passwordHash`, `Voucher`, `ProductVariant`, `Cart`, `Payment`), nên hiện tại các API `/api/cart`, `/api/payments`, `/api/admin` hoạt động ổn định với 7 bảng cũ trong `ao_db`; các API mới của `feature-back` (`/api/auth/*`, `/api/products`, `/api/orders`, `/api/voucher/*`) sẽ cần chạy `npx prisma db push && npx prisma generate` (lưu ý khi chuyển sang `ProductVariant`, cần cập nhật lại bảng `products` không còn cột `stockQuantity` cho trang `/admin` và `/api/cart`).
+- **Chưa lưu vào bảng `payments` & giữ tạm `Product.stockQuantity`:** Đã chạy `npx prisma db push` đồng bộ các bảng mới (`vouchers`, `product_variants`, `carts`, `payments`, `users.role`) lên `ao_db`, nhưng vẫn giữ tạm cột `Product.stockQuantity` (`shortcut:` trong `prisma/schema.prisma`) và bảng `orders` hiện tại để `/admin` và `/api/cart` cookie tiếp tục chạy ổn định; chưa ghi lịch sử giao dịch vào bảng `Payment`.
 - **Tạm mở `/cart` trong `src/middleware.ts`:** Đã bỏ `"/cart/:path*"` khỏi `config.matcher` (kèm `shortcut:`) để khách chưa đăng nhập vẫn xem được giỏ cookie và nhận redirect từ MoMo Sandbox.
-- **Hướng nâng cấp:** Sau khi chạy `npx prisma db push && npx prisma generate` và cấu hình `JWT_SECRET` trong `.env`, nâng cấp `src/lib/cart.js` sang đọc/ghi bảng `Cart`/`CartItem` và `src/lib/payment.js` sang ghi lịch sử giao dịch vào bảng `Payment`.
+- **Hướng nâng cấp:** Sau khi hoàn tất luồng đăng nhập JWT (`JWT_SECRET` trong `.env`) và giao diện chọn biến thể `ProductVariant`, bỏ `Product.stockQuantity` và chuyển `src/lib/cart.js` / `src/lib/payment.js` sang đọc/ghi trực tiếp bảng `Cart`, `CartItem` và `Payment`.

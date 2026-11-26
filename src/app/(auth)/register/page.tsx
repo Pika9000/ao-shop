@@ -37,7 +37,7 @@ export default function RegisterPage() {
     }
 
     try {
-      const response = await fetch("/api/auth.register", {
+      const response = await fetch("/api/auth/register", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -211,7 +211,7 @@ export default function RegisterPage() {
                   className="form-group-icon"
                 />
                 <input
-                  type="confirmPassword"
+                  type="password"
                   id="confirmPassword"
                   name="confirmPassword"
                   className="form-group-input"

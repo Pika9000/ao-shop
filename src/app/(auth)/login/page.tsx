@@ -3,7 +3,6 @@
 import { Quicksand } from "next/font/google";
 import React, { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import "./style.css";
 
@@ -25,7 +24,7 @@ export default function LoginPage() {
 
     // thu thập dữ liệu từ form
     const formData = new FormData(e.currentTarget);
-    const loginIdentifier = formData.get("loginIdentifier");
+    const email = formData.get("email");
     const password = formData.get("password");
 
     try {
@@ -35,19 +34,23 @@ export default function LoginPage() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ loginIdentifier, password }),
+        body: JSON.stringify({ email, password }),
       });
 
       const data = await response.json();
 
       if (response.ok) {
-        // xử lý khi đăng nhập thành công
-        alert(data.message || "Đăng nhập thành công!");
-
         localStorage.setItem("user", JSON.stringify(data.user));
 
-        // điều hướng về trang chủ
-        router.push("/");
+        window.dispatchEvent(new Event("auth-change"));
+
+        // Điều hướng phân quyền theo role
+        if (data.user?.role === "ADMIN") {
+          router.push("/admin");
+        } else {
+          router.push("/");
+        }
+
         router.refresh(); // làm mới ứng dụng để nhận phiên đăng nhập mới
       } else {
         // xử lý khi backend báo lỗi
@@ -127,7 +130,7 @@ export default function LoginPage() {
           <form className="inner-form" onSubmit={handleSubmit}>
             {/* Field: Email / Username */}
             <div className="form-group">
-              <label htmlFor="loginIdentifier" className="form-group-label">
+              <label htmlFor="email" className="form-group-label">
                 Email đăng nhập *
               </label>
               <div className="form-group-input-wrapper">
@@ -137,11 +140,11 @@ export default function LoginPage() {
                   className="form-group-icon"
                 />
                 <input
-                  type="text"
-                  id="loginIdentifier"
-                  name="loginIdentifier"
+                  type="email"
+                  id="email"
+                  name="email"
                   className="form-group-input"
-                  placeholder="Email hoặc tên đăng nhập"
+                  placeholder="Email"
                   disabled={isLoading}
                   required
                 />

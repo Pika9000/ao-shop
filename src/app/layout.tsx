@@ -1,5 +1,7 @@
+// File CSS chứa toàn bộ style cho Modal, Button, Grid...
+import "bootstrap/dist/css/bootstrap.min.css";
+import Script from "next/script";
 import "./globals.css";
-import { Providers } from "@/components/Providers";
 import { CartProvider } from "@/components/CartContext";
 
 export const metadata = {
@@ -15,9 +17,13 @@ export default function RootLayout({
   return (
     <html lang="vi">
       <body>
-        <Providers>
-          <CartProvider>{children}</CartProvider>
-        </Providers>
+        <CartProvider>{children}</CartProvider>
+
+        {/* Tải Bootstrap JS qua CDN phía Client */}
+        <Script
+          src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+          strategy="lazyOnload"
+        />
       </body>
     </html>
   );

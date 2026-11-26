@@ -1,6 +1,120 @@
-.banner .image-banner {
+body {
+  overflow-x: hidden;
+}
+
+/* Ảnh Banner */
+.section-banner .swiper-slide img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center -140px;
+  object-position: center;
 }
+
+/*Kết thúc Ảnh Banner */
+
+.inner-container .inner-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.inner-wrap .inner-sales {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+/* mã khuyến mãi */
+
+.section-one {
+  width: 100%;
+  margin-bottom: 50px;
+}
+
+.section-one .container {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.col-12 .inner-header {
+  display: flex;
+  justify-content: center;
+  font-weight: 600;
+  margin-top: 15px;
+}
+
+.col-xl-4 .inner-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.15);
+  margin-bottom: 15px;
+}
+
+.inner-wrap .inner-left {
+  width: 30%;
+  border-right: 1px dashed #ccc;
+}
+
+.inner-wrap .inner-left img {
+  width: 80%;
+  height: auto;
+  margin: 0 auto;
+}
+
+.inner-wrap .inner-right {
+  flex: 1;
+  padding-left: 10px;
+  margin: 10px 10px;
+}
+
+.box-top .header-box {
+  margin-bottom: 5px;
+  font-weight: 600;
+}
+
+.box-top .desc {
+  margin-bottom: 5px;
+  font-size: 13px;
+}
+
+.inner-right .box-bot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.box-bot .link-voucher {
+  color: #2463eb;
+}
+
+.box-bot .btn-primary {
+  background-color: black;
+  color: #fff;
+  border: none;
+  padding: 5px 10px;
+  right: 50px;
+  font-weight: 500;
+}
+
+.box-bot .btn-primary:hover {
+  background-color: rgb(51, 51, 51);
+}
+
+/* kết thúc mã khuyến mãi */
+
+/* Ảnh banner-2 */
+.section-three .container {
+  box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.15);
+  border-radius: 25px;
+  margin-bottom: 25px;
+  padding: 15px;
+}
+
+.container .inner-wrap img {
+  border-radius: 15px;
+}
+
+/* kết thúc ảnh banner-2 */
