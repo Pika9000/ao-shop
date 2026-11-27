@@ -38,7 +38,7 @@ export const Nav: React.FC = () => {
                     </Link>
                   </li>
                   <li>
-                    <Link href="/about" className="menu-4">
+                    <Link href="/introduction" className="menu-4">
                     Giới thiệu
                     </Link>
                   </li>
@@ -60,7 +60,7 @@ export const Nav: React.FC = () => {
                     <i className="fi fi-rr-shopping-bag"></i>
                   </Link>
 
-                  <Link href="/login" aria-label="Tài khoản">
+                  <Link href="/login" className="btn-user" aria-label="Tài khoản">
                     <i className="fi fi-rr-circle-user"></i>
                   </Link>
                 </div>

@@ -25,8 +25,6 @@
     margin-left: 50px;
 }
 
-/* Kết thúc phần logo */
-
 /* Phần menu */
 
 .inner-menu ul {
@@ -41,14 +39,11 @@
     font-weight: 700;
 }
 
-/* Ket thuc Menu "Trang chu" */
 
 /* Menu "San pham" */
 .nav-list .menu-2:hover {
     font-weight: 700;
 }
-
-/* Ket thuc Menu "San pham" */
 
 /* Menu "Sale" */
 .nav-list .menu-3 {
@@ -60,14 +55,11 @@
     color: #ED6A6C;
 }
 
-/* Ket thuc Menu "Sale" */
-
 /* Menu "Gioi thieu" */
 .nav-list .menu-4:hover {
     font-weight: 700;
 }
 
-/* Ket thuc Menu "Gioi thieu" */
 
 /* Kết thúc phần menu */
 
@@ -82,7 +74,42 @@
     gap: 20px;
 }
 
+/* Phần đăng nhập */
+/* Căn hàng ngang cho toàn bộ cụm icon bên phải */
+.inner-icon .inner-wrap {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
 
-/* Kết thuc phần giỏ hàng */
+/* Giao diện nút viên thuốc CHỈ HIỆN KHI ĐÃ ĐĂNG NHẬP */
+.inner-icon .inner-wrap .btn-user-logged {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: auto;
+  height: auto;
+  padding: 6px 16px;
+  background-color: #3f3f3f;
+  color: #ffffff;
+  border-radius: 999px;
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1;
+  transition: background-color 0.2s ease;
+}
 
-/* Kết thúc thanh điều hướng */
+.inner-icon .inner-wrap .btn-user-logged i {
+  display: inline-flex;
+  align-items: center;
+  font-size: 20px;
+  line-height: 1;
+  color: #ffffff;
+}
+
+.inner-icon .inner-wrap .btn-user-logged:hover {
+  background-color: #2b2b2b;
+  color: #ffffff;
+}

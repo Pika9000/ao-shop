@@ -19,3 +19,96 @@
     margin-bottom: 0;
     margin-right: 15px;
 }
+
+/* Thanh tiến trình 3 bước */
+.fp-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  font-size: 13px;
+  color: #999;
+}
+
+.fp-step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.fp-step span {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #eee;
+  color: #666;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+}
+
+.fp-step.active {
+  color: #111;
+}
+
+.fp-step.active span {
+  background: #111;
+  color: #fff;
+}
+
+.fp-step-line {
+  flex: 1;
+  height: 1px;
+  background: #e0e0e0;
+  margin: 0 8px;
+}
+
+/* Chữ mô tả và hộp mẹo */
+.fp-desc {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #555;
+  margin-bottom: 18px;
+}
+
+.fp-hint {
+  margin-top: 16px;
+  padding: 10px 12px;
+  background: #f8f8f8;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #666;
+  line-height: 1.4;
+}
+
+/* Nút dạng chữ & đếm ngược */
+.fp-text-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  margin-left: 5px;
+  color:  #4E718A;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+
+.fp-timer {
+  font-size: 13px;
+  color: #666;
+}
+
+/* Danh sách điều kiện mật khẩu */
+.fp-checklist {
+  list-style: none;
+  padding: 0;
+  margin: -6px 0 16px 0;
+  font-size: 13px;
+  color: #777;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}

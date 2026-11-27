@@ -1,0 +1,20 @@
+/* Phần logo */
+.container-one .inner-wrap {
+  margin: 100px 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.inner-wrap .inner-logo {
+  width: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.inner-wrap .inner-logo img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
