@@ -1,0 +1,211 @@
+/* Ảnh sản phẩm */
+/* Khóa chiều rộng để Swiper không bị vỡ layout khi nằm trong Flexbox */
+.Products .inner-left-product,
+.Products .product-left {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.Products .product-swiper {
+  width: 100%;
+  height: 100%;
+}
+
+.Products .product-swiper .swiper-slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Thu nhỏ và đổi màu nút mũi tên điều hướng cho gọn trên khung ảnh sản phẩm */
+.Products .product-swiper .swiper-button-next,
+.Products .product-swiper .swiper-button-prev {
+  color: #111827;
+  transform: scale(0.5);
+}
+
+.Products .product-swiper .swiper-pagination-bullet-active {
+  background: #111827;
+}
+
+.Products .section-one-product .container-product {
+    box-shadow: 0px 2px 10px rgba(0, 0, 0, 0.15);
+    border-radius: 20px;
+    margin: 5px 150px;
+    height: 600px;
+    padding: 25px;
+    background-color: #ffffff;
+}
+
+.Products .section-one-product .inner-wrap-product {
+    display: flex;
+    gap: 30px;
+    height: 100%;
+}
+
+.Products .section-one-product .inner-left-product {
+    width: 50%;
+    height: 100%;
+    display: flex; 
+    gap: 15px;
+}
+
+.Products .section-one-product .inner-left-product .product-left {
+    flex: 1; 
+    height: 100%;
+    border-radius: 15px;
+    overflow: hidden;
+}
+
+.Products .section-one-product .inner-left-product .product-left img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+}
+
+/* .Products .section-one-product .inner-left-product .product-right {
+    width: 90px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.Products .section-one-product .inner-left-product .product-right img {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border-radius: 10px;
+    cursor: pointer;
+} */
+
+.Products .section-one-product .inner-right {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 50%;
+    height: 100%;
+}
+
+/* Phần thông tin sản phẩm */
+.Products .inner-right .inner-title .title {
+    font-weight: 800;
+}
+
+.Products .inner-right .inner-desc {
+    font-size: 14px;
+}
+
+.Products .inner-right .inner-desc {
+    display: flex;
+    justify-content: flex-start;
+    gap: 18px;
+}
+
+.Products .desc-material, 
+.Products .desc-form, 
+.Products .desc-ingredient, 
+.Products .desc-detail {
+    font-weight: 600;
+}
+
+.Products .inner-desc .inner-desc-left {
+    width: 45%;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.Products .inner-desc .inner-desc-right {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 18px;
+}
+
+.Products .inner-size ul {
+    display: flex;
+    justify-content: flex-start;
+    gap: 18px;
+}
+
+.Products .inner-size ul li {
+    width: 40px;
+    height: 40px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;   
+    justify-content: center; 
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.Products .inner-price .price {
+    font-weight: 700;
+    font-size: 22px;
+    color: #D42E20;
+}
+
+.Products .inner-right .inner-color {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+}
+
+.Products .inner-right .inner-color span {
+    font-weight: 600;
+}
+
+.Products .inner-button .btn-add {
+    border: 1px solid black;
+    padding: 20px 50px;
+    border-radius: 25px;
+    background-color: white;
+}
+
+.Products .inner-button .btn-buy {
+    border: none;
+    padding: 20px 100px;
+    border-radius: 25px;
+    background-color: black;
+    color: white;
+}
+
+.Products .inner-right .inner-button {
+    display: flex;
+    gap: 20px;
+}
+
+.Products .inner-right .inner-quantity {
+    display: flex;
+    gap: 25px;
+}
+
+.Products .inner-quantity .increase-decrease {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+}
+
+.Products .increase-decrease .increase, 
+.Products .decrease {
+    border: none;
+    background-color: white;
+    font-size: 25px;
+}
+
+.Products .increase-decrease .numbers {
+    background-color: #f1f1f1;
+    border: 1px solid black;
+    padding: 1px 15px;
+    border-radius: 25px;
+}
+
+/* Chi tiết sản phẩm */
+.Products .inner-container-two .inner-wrap-two {
+    margin: 100px;
+}

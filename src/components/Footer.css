@@ -1,65 +1,65 @@
-@import url('https://cdn-uicons.flaticon.com/2.6.0/uicons-brands/css/uicons-brands.css');
-.container-footer .inner-wrap-footer {
+.Footer .container-footer .inner-wrap-footer {
     margin: 100px;
-
+    border-top: 1px solid #e5e7eb;
+    padding-top: 40px;
 }
 
-.inner-wrap-footer .inner-top-footer {
+.Footer .inner-wrap-footer .inner-top-footer {
     display: flex;
     justify-content: space-between;
 }
 
 /* Phần column-footer-1 */
-.inner-top-footer .column-footer-1 {
+.Footer .inner-top-footer .column-footer-1 {
     display: flex;
     flex-direction: column;
     gap: 5px;
 }
 
-.column-footer-1 .inner-img-logo {
+.Footer .column-footer-1 .inner-img-logo {
     width: 100%;
     height: 30px;
     margin-bottom: 10px;
 }
 
-.column-footer-1 .inner-img-logo img {
+.Footer .column-footer-1 .inner-img-logo img {
     width: auto;
     height: 100%;
     object-fit: contain;
 }
 
-.footer-hotline {
+.Footer .footer-hotline {
     display: flex;
     flex-direction: column;
     gap: 5px;
 }
 
-.email-item .email-label {
+.Footer .email-item .email-label {
     font-weight: 700;
     margin-right: 5px;
 }
 
-.hotline-item .hotline-label {
+.Footer .hotline-item .hotline-label {
     font-weight: 700;
     margin-right: 5px;
 }
 
-.footer-payment .payment-title {
+.Footer .footer-payment .payment-title {
     font-weight: 700;
 }
 
-.footer-payment .payment-list {
+.Footer .footer-payment .payment-list {
     width: 100%;
     height: 40px;
 }
 
-.footer-payment .payment-list img {
+.Footer .footer-payment .payment-list img {
     width: auto;
     height: 100%;
     object-fit: contain;
 }
 
-.column-footer-1 .footer-social {
+.Footer .column-footer-1 .footer-social {
     display: flex;
     gap: 5px;
 }
@@ -67,12 +67,12 @@
 /* Kết thúc phần column-footer-1 */
 
 /* Phần column-footer-2 */
-.column-footer-2 .footer-title {
+.Footer .column-footer-2 .footer-title {
     font-weight: 700;
     margin-bottom: 20px;
 }
 
-.column-footer-2 .footer-list {
+.Footer .column-footer-2 .footer-list {
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -80,12 +80,12 @@
 /* Kết thúc phần column-footer-2 */
 
 /* Phần column-footer-3 */
-.column-footer-3 .footer-title {
+.Footer .column-footer-3 .footer-title {
     font-weight: 700;
     margin-bottom: 20px;
 }
 
-.column-footer-3 .footer-list {
+.Footer .column-footer-3 .footer-list {
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -93,15 +93,14 @@
 /* Kết thúc phần column-footer-3 */
 
 /* Phần column-footer-4 */
-.column-footer-4 .footer-title {
+.Footer .column-footer-4 .footer-title {
     font-weight: 700;
     margin-bottom: 20px;
 }
 
-.column-footer-4 .footer-list {
+.Footer .column-footer-4 .footer-list {
     display: flex;
     flex-direction: column;
     gap: 10px;
 }
 /* Kết thúc phần column-footer-4 */
-

@@ -45,7 +45,7 @@ export default function Home() {
   };
 
   return (
-    <>
+    <div className="HomePage">
       {/* 1. ẢNH BANNER LỚN */}
       <div className="section-banner">
         <div className="swiper mySwiper">
@@ -225,6 +225,6 @@ export default function Home() {
 
             
 
-    </>
+    </div>
   );
 }

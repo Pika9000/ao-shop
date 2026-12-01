@@ -1,20 +1,140 @@
-/* Phần logo */
-.container-one .inner-wrap {
-  margin: 100px 0;
+/* Căn giữa logo ở phần đầu trang */
+.intro-page .container-one {
+  margin: 40px 50px 20px;
+}
+
+.intro-page .container-one .inner-wrap {
   display: flex;
   justify-content: center;
   align-items: center;
 }
 
-.inner-wrap .inner-logo {
-  width: 50%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
+.intro-page .inner-logo img {
+  height: 70px;
+  width: auto;
+  object-fit: contain;
 }
 
-.inner-wrap .inner-logo img {
-  max-width: 100%;
-  height: auto;
-  display: block;
+/* Khung nội dung giới thiệu */
+.intro-page .section-one .container-two {
+  max-width: 1100px;
+  margin: 20px auto 80px;
+  padding: 40px;
+  background-color: #ffffff;
+  box-shadow: 0px 2px 10px rgba(0, 0, 0, 0.15);
+  border-radius: 20px;
+}
+
+/* Phần tiêu đề mở đầu */
+.intro-page .inner-header {
+  text-align: center;
+  border-bottom: 1px solid #e5e7eb;
+  padding-bottom: 30px;
+  margin-bottom: 35px;
+}
+
+.intro-page .inner-header h1 {
+  font-size: 28px;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin-bottom: 16px;
+}
+
+.intro-page .inner-header .inner-desc {
+  max-width: 780px;
+  margin: 0 auto;
+  font-size: 15px;
+  line-height: 1.7;
+  color: #4b5563;
+}
+
+/* Từng khối nội dung */
+.intro-page .inner-block {
+  margin-bottom: 35px;
+}
+
+.intro-page .inner-block h2 {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin-bottom: 18px;
+}
+
+/* Lưới 3 cột đồng bộ nền #F6F6F6 với thẻ sản phẩm */
+.intro-page .inner-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.intro-page .inner-item {
+  background-color: #F6F6F6;
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.intro-page .inner-item h6 {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1a1a1a;
+  margin-bottom: 8px;
+}
+
+.intro-page .inner-item p {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #4b5563;
+  margin: 0;
+}
+
+/* Danh sách dòng sản phẩm */
+.intro-page .inner-list {
+  background-color: #F6F6F6;
+  border-radius: 12px;
+  padding: 20px 24px 20px 40px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.intro-page .inner-list li {
+  font-size: 15px;
+  line-height: 1.6;
+  color: #374151;
+}
+
+/* Nút xem sản phẩm */
+.intro-page .inner-action {
+  display: flex;
+  justify-content: center;
+  margin-top: 40px;
+}
+
+.intro-page .inner-btn {
+  background-color: #1a1a1a;
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 13px 40px;
+  border-radius: 999px;
+  transition: opacity 0.2s ease;
+}
+
+.intro-page .inner-btn:hover {
+  opacity: 0.85;
+  color: #ffffff;
+}
+
+/* Responsive trên màn hình nhỏ */
+@media (max-width: 768px) {
+  .intro-page .section-one .container-two {
+    margin: 20px;
+    padding: 24px;
+  }
+
+  .intro-page .inner-grid {
+    grid-template-columns: 1fr;
+  }
 }

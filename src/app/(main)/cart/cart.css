@@ -1,0 +1,219 @@
+.CartPage .section-one .container-one {
+    margin: 40px 50px;
+}
+
+.CartPage .container-one .inner-wrap {
+    display: flex;
+}
+
+.CartPage .inner-wrap .inner-return {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0px 2px 10px rgba(0, 0, 0, 0.15);
+    border-radius: 20px;
+    padding: 10px 20px;
+}
+
+.CartPage .inner-return .fi-rr-arrow-left {
+    display: flex;
+    align-items: center;
+}
+
+.CartPage .inner-wrap .inner-return:active {
+    transform: scale(0.95);
+}
+
+.CartPage .inner-wrap .inner-return:hover {
+    background-color: #f3f3f3;
+}
+
+/* Phần sản phẩm */
+.CartPage .section-two {
+    padding-bottom: 150px;
+}
+
+.CartPage .section-two .container-two {
+    margin: 50px;
+    box-shadow: 0px 2px 10px rgba(0, 0, 0, 0.15);
+    border-radius: 20px;
+    padding: 20px;
+}
+
+.CartPage .inner-wrap h1 {
+    font-weight: 700;
+}
+
+.CartPage .inner-wrap .inner-total-products {
+    border-bottom: 1px solid #e5e7eb;
+    padding-bottom: 10px;
+}
+
+.CartPage .inner-wrap .inner-products {
+    background-color: #F6F6F6;
+    border-radius: 10px;
+    padding: 15px;
+    display: flex;
+    justify-content: space-between;
+    margin-top: 20px;
+}
+
+.CartPage .inner-products-left .inner-check input {
+    width: 18px;
+    height: 18px;
+}
+
+.CartPage .inner-products-left .inner-infor h6 {
+    font-weight: 600;
+}
+
+/* phần thông tin sản phẩm bên trái */
+.CartPage .inner-products .inner-products-left {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+}
+
+.CartPage .inner-infor .inner-variants {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+}
+
+.CartPage .inner-color, 
+.CartPage .inner-size {
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    gap: 5px;
+}
+
+.CartPage .inner-products-left .inner-image {
+    width: 100px;
+    height: 100px;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.CartPage .inner-products-left .inner-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+}
+
+/* phần thông tin sản phẩm bên phải */
+.CartPage .inner-products .inner-products-right {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 30px;
+}
+
+.CartPage .inner-products-right .inner-quantity {
+    font-size: 18px;
+    display: flex;
+    gap: 20px;
+}
+
+.CartPage .inner-products-right .inner-quantity button {
+    border: none;
+    background-color: #F6F6F6;
+}
+
+.CartPage .inner-products-right .inner-price {
+    font-weight: 600;
+    color: #D42E20;
+}
+
+.CartPage .inner-products-right .inner-close {
+    border: none;
+    font-size: 25px;
+    background-color: #F6F6F6;
+}
+
+/* Phần tổng đơn và voucher */
+.CartPage .bottom-total {
+    position: sticky;
+    bottom: 0;
+    z-index: 999;
+}
+
+.CartPage .inner-checkout {
+    border: 1px solid #e5e7eb;
+    margin: 0 50px;
+    padding: 20px;
+}
+
+.CartPage .inner-voucher .inner-voucher-wrap {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 100px;
+    border-bottom: 1px solid #e5e7eb;
+    padding-bottom: 20px;
+}
+
+.CartPage .inner-voucher-wrap .inner-voucher-label i {
+    color: red;
+}
+
+.CartPage .inner-checkout .inner-checkout-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 20px;
+}
+
+.CartPage .inner-voucher-wrap .inner-voucher-label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.CartPage .inner-checkout-bottom .inner-select-all {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.CartPage .inner-select-all input {
+    width: 18px;
+    height: 18px;
+}
+
+.CartPage .inner-select-all .inner-delete {
+    border: none;
+    background-color: #ffffff;
+}
+
+.CartPage .inner-checkout-bottom .inner-checkout-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.CartPage .inner-checkout-right .inner-total-price span {
+    font-weight: 600;
+    color: #D42E20;
+}
+
+.CartPage .inner-checkout-right .inner-buy-btn {
+    border: none;
+    padding: 13px 70px;
+    background-color: black;
+    color: white;
+}
+
+.CartPage .inner-checkout-right .inner-buy-btn:hover {
+    background-color: #1d1d1d;
+}
+
+.CartPage .inner-voucher-wrap .inner-voucher-select {
+    background-color: white;
+    color: #3662E3;
+    border: none;
+    font-weight: 600;
+}

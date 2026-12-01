@@ -1,136 +1,186 @@
 'use client';
 
-import React from 'react';
-import { Swiper, SwiperSlide } from 'swiper/react';
-import { Keyboard, Pagination, Navigation } from 'swiper/modules';
-
-import 'swiper/css';
-import 'swiper/css/pagination';
-import 'swiper/css/navigation';
+import { useState } from 'react';
+import Link from 'next/link';
 import './product.css';
 
-const PRODUCT_IMAGES = [
-  '/images/san-pham-1.png',
-  '/images/san-pham-2.png',
-  '/images/san-pham-3.png',
-  '/images/san-pham-4.png',
+import ProductSection from '@/components/ProductSection';
+import { ALL_PRODUCTS } from '@/data/mockData';
+
+const SORT_OPTIONS = [
+  'Giá thấp nhất',
+  'Sale từ 99k',
+  'Sale 10%',
+  'Sale 20%',
+  'Sale 30%',
+  'Giảm giá nhiều nhất',
+  'Giảm giá % nhiều nhất',
+  'Bán chạy nhất',
 ];
 
-export default function ProductsPage() {
-  return (
-    <div className="Products">
-      <div className="section-one-product">
-        <div className="container-product">
-          <div className="inner-wrap-product">
-            <div className="inner-left-product">
-              <div className="product-left">
-                <Swiper
-                  slidesPerView={1}
-                  spaceBetween={30}
-                  keyboard={{
-                    enabled: true,
-                  }}
-                  pagination={{
-                    clickable: true,
-                  }}
-                  navigation={true}
-                  modules={[Keyboard, Pagination, Navigation]}
-                  className="product-swiper"
-                >
-                  {PRODUCT_IMAGES.map((src, index) => (
-                    <SwiperSlide key={index}>
-                      <img src={src} alt={`Ảnh sản phẩm ${index + 1}`} />
-                    </SwiperSlide>
-                  ))}
-                </Swiper>
-              </div>
-            </div>
+export default function ProductPage() {
+  const [selectedSort, setSelectedSort] = useState('Giá thấp nhất');
 
-            <div className="inner-right">
-              <div className="inner-title">
-                <h5 className="title">
-                  Áo khoác Denim nam wash bạc form rộng phong cách Streetwear
-                </h5>
-              </div>
-              <div className="inner-desc">
-                <div className="inner-desc-left">
-                  <div className="inner-material">
-                    <div className="material">CHẤT LIỆU</div>
-                    <div className="desc-material">Kaki</div>
-                  </div>
-                  <div className="inner-form">
-                    <div className="form">FORM</div>
-                    <div className="desc-form">Đầm form chữ A</div>
-                  </div>
-                </div>
-                <div className="inner-desc-right">
-                  <div className="inner-ingredient">
-                    <div className="ingredient">THÀNH PHẦN</div>
-                    <div className="desc-ingredient">Cotton, Polyester</div>
-                  </div>
-                  <div className="inner-detail">
-                    <div className="detail">CHI TIẾT THIẾT KẾ</div>
-                    <div className="desc-detail">
-                      Cổ vuông tôn dáng cùng đường cắt rã xòe nhẹ
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="inner-price">
-                <div className="price">399.999đ</div>
-              </div>
-              <div className="inner-color">
-                <div className="title-color">Màu sắc:</div>
-                <div className="color">Black</div>
-              </div>
-              <div className="inner-size">
-                <div className="size">Size:</div>
-                <ul>
-                  <li>S</li>
-                  <li>M</li>
-                  <li>L</li>
-                  <li>XL</li>
-                </ul>
-              </div>
-              <div className="inner-stock">Tồn kho:</div>
-              <div className="inner-quantity">
-                <div className="quantity">Số lượng</div>
-                <div className="increase-decrease">
-                  <button className="increase">-</button>
-                  <div className="numbers">10</div>
-                  <button className="decrease">+</button>
-                </div>
-              </div>
-              <div className="inner-button">
-                <button className="btn-add">Thêm vào giỏ</button>
-                <button className="btn-buy">Mua ngay</button>
-              </div>
-            </div>
+  return (
+    <div className="ProductPage">
+      {/* Section 1: Tiêu đề trang */}
+      <div className="section-one">
+        <div className="container-one">
+          <div className="inner-wrap">
+            <h1>SẢN PHẨM</h1>
           </div>
         </div>
       </div>
 
+      {/* Section 2: Breadcrumb */}
       <div className="section-two">
-        <div className="inner-container-two">
-          <div className="inner-wrap-two">
-            <h2>Chi tiết sản phẩm</h2>
-            <div className="inner-desc">
-              <p>
-                Áo babydoll kẻ sọc Lumen, áo kiểu sọc tay ngắn cổ V viền ren dáng xòe phồng – Lamy Top
-              </p>
-              <p>
-                Lamy Top là mẫu áo kiểu dáng babydoll sọc tay ngắn từ thương hiệu Lumen Thiết kế hướng đến phong cách nữ tính, trẻ trung, phù hợp cho nhu cầu mặc hằng ngày khi đi học, đi làm, dạo phố hoặc cà phê cùng bạn bè.
-              </p>
-              <p>
-                Sản phẩm sở hữu phom dáng babydoll xòe phồng nhẹ, hỗ trợ che khuyết điểm phần bụng và hông. Thiết kế cổ V kết hợp viền ren tỉ mỉ tạo điểm nhấn cho phần thân trên. Họa tiết kẻ sọc dọc kết hợp cùng phần tay ngắn bo phồng mang lại sự hài hòa cho tổng thể trang phục.
-              </p>
-              <p>
-                Sản phẩm sử dụng chất liệu Kate, bề mặt vải mịn, giữ phom dáng tốt, ít nhăn và thoáng mát. Tone màu Xanh (Blue) kết hợp họa tiết kẻ sọc trang nhã, dễ dàng phối cùng các loại trang phục như quần jeans, quần shorts hay chân váy.
-              </p>
-              <p>
-                📌 (Nàng vui lòng tham khảo bảng size Lumen để chọn size phù hợp nhất nhé!)
-              </p>
-              <p>📋 THÔNG TIN SẢN PHẨM</p>
+        <div className="container-two">
+          <div className="inner-wrap">
+            <nav aria-label="breadcrumb">
+              <ol className="breadcrumb inner-breadcrumb">
+                <li className="breadcrumb-item">
+                  <Link href="/">Trang chủ</Link>
+                </li>
+                <li className="breadcrumb-item active" aria-current="page">
+                  Sản phẩm
+                </li>
+              </ol>
+            </nav>
+          </div>
+        </div>
+      </div>
+
+      {/* Section 3: Thanh tab danh mục, bộ lọc sắp xếp và nội dung sản phẩm */}
+      <div className="section-three">
+        <div className="container-three">
+          <div className="inner-wrap">
+            <ul className="nav nav-underline inner-tabs" role="tablist">
+              <li className="nav-item" role="presentation">
+                <button
+                  type="button"
+                  className="nav-link active"
+                  data-bs-toggle="tab"
+                  data-bs-target="#tab-all"
+                  role="tab"
+                  aria-selected="true"
+                >
+                  TẤT CẢ
+                </button>
+              </li>
+              <li className="nav-item" role="presentation">
+                <button
+                  type="button"
+                  className="nav-link"
+                  data-bs-toggle="tab"
+                  data-bs-target="#tab-shirt-polo"
+                  role="tab"
+                  aria-selected="false"
+                >
+                  ÁO POLO
+                </button>
+              </li>
+              <li className="nav-item" role="presentation">
+                <button
+                  type="button"
+                  className="nav-link"
+                  data-bs-toggle="tab"
+                  data-bs-target="#tab-jacket"
+                  role="tab"
+                  aria-selected="false"
+                >
+                  ÁO KHOÁC
+                </button>
+              </li>
+              <li className="nav-item" role="presentation">
+                <button
+                  type="button"
+                  className="nav-link"
+                  data-bs-toggle="tab"
+                  data-bs-target="#tab-shirt"
+                  role="tab"
+                  aria-selected="false"
+                >
+                  ÁO SƠ MI
+                </button>
+              </li>
+              <li className="nav-item" role="presentation">
+                <button
+                  type="button"
+                  className="nav-link"
+                  data-bs-toggle="tab"
+                  data-bs-target="#tab-ao-phong"
+                  role="tab"
+                  aria-selected="false"
+                >
+                  ÁO PHÔNG
+                </button>
+              </li>
+              <li className="nav-item" role="presentation">
+                <button
+                  type="button"
+                  className="nav-link"
+                  data-bs-toggle="tab"
+                  data-bs-target="#tab-tshirt"
+                  role="tab"
+                  aria-selected="false"
+                >
+                  ÁO THUN
+                </button>
+              </li>
+            </ul>
+
+            {/* Bộ lọc sắp xếp nằm dưới nav và trên danh sách sản phẩm */}
+            <div className="dropdown inner-sort">
+              <div className="inner-icon-sort">
+                <i className="fi fi-rr-filter-list"></i>
+              </div>
+              <div className="inner-title-sort">
+                Sắp xếp theo:
+              </div>
+              <button
+                type="button"
+                className="dropdown-toggle inner-sort-btn"
+                data-bs-toggle="dropdown"
+                aria-expanded="false"
+              >
+                <span>{selectedSort}</span>
+                <i className="fi fi-rr-angle-small-down"></i>
+              </button>
+
+              <ul className="dropdown-menu inner-sort-menu">
+                {SORT_OPTIONS.map((option) => (
+                  <li key={option}>
+                    <button
+                      type="button"
+                      className={`dropdown-item ${selectedSort === option ? 'active' : ''}`}
+                      onClick={() => setSelectedSort(option)}
+                    >
+                      {option}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="tab-content inner-tab-content">
+              <div className="tab-pane fade show active" id="tab-all" role="tabpanel">
+                <ProductSection products={ALL_PRODUCTS} onlyGrid />
+              </div>
+              <div className="tab-pane fade" id="tab-shirt-polo" role="tabpanel">
+                {/* Gắn danh sách Áo polo ở đây */}
+              </div>
+              <div className="tab-pane fade" id="tab-jacket" role="tabpanel">
+                {/* Gắn danh sách Áo khoác ở đây */}
+              </div>
+              <div className="tab-pane fade" id="tab-shirt" role="tabpanel">
+                {/* Gắn danh sách Áo sơ mi ở đây */}
+              </div>
+              <div className="tab-pane fade" id="tab-ao-phong" role="tabpanel">
+                {/* Gắn danh sách Áo phông ở đây */}
+              </div>
+              <div className="tab-pane fade" id="tab-tshirt" role="tabpanel">
+                {/* Gắn danh sách Áo thun ở đây */}
+              </div>
             </div>
           </div>
         </div>

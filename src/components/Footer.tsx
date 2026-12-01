@@ -4,7 +4,7 @@ import './Footer.css';
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="footer">
+    <footer className="Footer">
       <div className="container-footer">
         <div className="inner-wrap-footer">
             <div className="inner-top-footer">
