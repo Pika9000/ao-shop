@@ -7,6 +7,7 @@ import {
 import { getUserIdFromToken, OrderError } from "@/services/order.service";
 import { upsertAddressSchema } from "@/lib/validators/address.validator";
 import { ZodError } from "zod";
+import { getCurrentUserId } from "@/lib/session";
 
 // PUT: sửa địa chỉ / đặt mặc định
 export async function PUT(
@@ -14,8 +15,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const token = request.cookies.get("auth_token")?.value;
-    const userId = await getUserIdFromToken(token);
+    const userId = await getCurrentUserId();
 
     const { id } = await params;
     const body = await request.json();
@@ -61,8 +61,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const token = request.cookies.get("auth_token")?.value;
-    const userId = await getUserIdFromToken(token);
+    const userId = await getCurrentUserId();
 
     const { id } = await params;
     const result = await deleteAddress(userId, id);

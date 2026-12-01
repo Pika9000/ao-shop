@@ -7,6 +7,7 @@ import {
 import { getUserIdFromToken, OrderError } from "@/services/order.service";
 import { updateCartItemSchema } from "@/lib/validators/cart.validator";
 import { ZodError } from "zod";
+import { getCurrentUserId } from "@/lib/session";
 
 // PATCH: Cập nhật số lượng sản phẩm trong giỏ
 export async function PATCH(
@@ -14,8 +15,7 @@ export async function PATCH(
   { params }: { params: Promise<{ itemId: string }> },
 ) {
   try {
-    const token = request.cookies.get("auth_token")?.value;
-    const userId = await getUserIdFromToken(token);
+    const userId = await getCurrentUserId();
 
     const { itemId } = await params;
     const body = await request.json();
@@ -64,8 +64,7 @@ export async function DELETE(
   { params }: { params: Promise<{ itemId: string }> },
 ) {
   try {
-    const token = request.cookies.get("auth_token")?.value;
-    const userId = await getUserIdFromToken(token);
+    import { getCurrentUserId } from "@/lib/session";
 
     const { itemId } = await params;
     const updatedCart = await removeCartItem(userId, itemId);

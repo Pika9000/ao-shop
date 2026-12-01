@@ -7,12 +7,12 @@ import {
 import { getUserIdFromToken, OrderError } from "@/services/order.service";
 import { upsertAddressSchema } from "@/lib/validators/address.validator";
 import { ZodError } from "zod";
+import { getCurrentUserId } from "@/lib/session";
 
 // GET: Lấy danh sách
 export async function GET(request: NextRequest) {
   try {
-    const token = request.cookies.get("auth_token")?.value;
-    const userId = await getUserIdFromToken(token);
+    const userId = await getCurrentUserId();
 
     const addresses = await getMyAddresses(userId);
     return NextResponse.json({ success: true, data: addresses });
@@ -37,8 +37,7 @@ export async function GET(request: NextRequest) {
 // POST: tạo mới
 export async function POST(request: NextRequest) {
   try {
-    const token = request.cookies.get("auth_token")?.value;
-    const userId = await getUserIdFromToken(token);
+    const userId = await getCurrentUserId();
 
     const body = await request.json();
     const validatedData = upsertAddressSchema.parse(body);

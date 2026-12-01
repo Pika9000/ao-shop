@@ -3,12 +3,12 @@ import { addToCart, CartError, getMyCart } from "@/services/cart.service";
 import { getUserIdFromToken, OrderError } from "@/services/order.service";
 import { addToCartSchema } from "@/lib/validators/cart.validator";
 import { ZodError } from "zod";
+import { getCurrentUserId } from "@/lib/session";
 
 // GET: Xem giỏ hàng hiện tại
 export async function GET(request: NextRequest) {
   try {
-    const token = request.cookies.get("auth_token")?.value;
-    const userId = await getUserIdFromToken(token);
+    const userId = await getCurrentUserId();
 
     const cart = await getMyCart(userId);
 
@@ -38,8 +38,7 @@ export async function GET(request: NextRequest) {
 // POST: Thêm sản phẩm vào giỏ hàng
 export async function POST(request: NextRequest) {
   try {
-    const token = request.cookies.get("auth_token")?.value;
-    const userId = await getUserIdFromToken(token);
+    const userId = await getCurrentUserId();
 
     const body = await request.json();
     const validatedData = addToCartSchema.parse(body);

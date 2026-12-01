@@ -6,6 +6,7 @@ import {
 } from "@/services/order.service";
 import { ZodError } from "zod";
 import { orderIdSchema } from "@/lib/validators/order.validator";
+import { getCurrentUserId } from "@/lib/session";
 
 // xem chi tiết đơn hàng
 type RouteContext = {
@@ -14,8 +15,7 @@ type RouteContext = {
 
 export async function GET(request: NextRequest, context: RouteContext) {
   try {
-    const token = request.cookies.get("auth_token")?.value;
-    const userId = await getUserIdFromToken(token);
+    const userId = await getCurrentUserId();
 
     const params = await context.params;
 

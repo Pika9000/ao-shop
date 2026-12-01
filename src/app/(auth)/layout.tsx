@@ -31,5 +31,15 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <div className="auth-container">{children}</div>;
+  return (
+    <>
+      <html
+        lang="vi"
+        className={`${roboto.variable} ${playfair.variable}`}
+        suppressHydrationWarning
+      >
+        <body>{children}</body>
+      </html>
+    </>
+  );
 }

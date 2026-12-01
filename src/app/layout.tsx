@@ -3,6 +3,8 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import Script from "next/script";
 import "./globals.css";
 
+import Providers from "./providers";
+
 export const metadata = {
   title: "LUMEN",
   description: "Cửa hàng áo thời trang Lumen",
@@ -14,9 +16,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="vi">
+    <html lang="vi" suppressHydrationWarning>
       <body>
-        {children}
+        <Providers>{children}</Providers>
 
         {/* Tải Bootstrap JS qua CDN phía Client */}
         <Script

@@ -12,8 +12,7 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }, // Next.js 15 dùng Promise cho params
 ) {
   try {
-    const token = request.cookies.get("auth_token")?.value;
-    const userId = await getUserIdFromToken(token);
+    const userId = await getCurrentUserId();
 
     const resolvedParams = await params;
     const { id } = orderIdSchema.parse(resolvedParams);

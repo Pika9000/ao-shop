@@ -10,11 +10,11 @@ import {
   createOrderSchema,
   orderListQuerySchema,
 } from "@/lib/validators/order.validator";
+import { getCurrentUserId } from "@/lib/session";
 
 export async function POST(request: NextRequest) {
   try {
-    const token = request.cookies.get("auth_token")?.value;
-    const userId = await getUserIdFromToken(token);
+    const userId = await getCurrentUserId();
 
     const body = await request.json();
 
@@ -69,8 +69,7 @@ export async function POST(request: NextRequest) {
 
 export async function GET(request: NextRequest) {
   try {
-    const token = request.cookies.get("auth_token")?.value;
-    const userId = await getUserIdFromToken(token);
+    const userId = await getCurrentUserId();
 
     const params = request.nextUrl.searchParams;
 
