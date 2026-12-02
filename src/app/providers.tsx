@@ -1,6 +1,7 @@
 "use client";
 
 import { SessionProvider } from "next-auth/react";
+import { FavoriteProvider } from "@/contexts/FavoriteContext";
 
 export default function Providers({
   children,
@@ -9,7 +10,9 @@ export default function Providers({
 }) {
   return (
     <SessionProvider>
-      {children}
+      <FavoriteProvider>
+        {children}
+      </FavoriteProvider>
     </SessionProvider>
   );
 }

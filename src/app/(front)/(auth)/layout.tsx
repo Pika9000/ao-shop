@@ -32,14 +32,6 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <>
-      <html
-        lang="vi"
-        className={`${roboto.variable} ${playfair.variable}`}
-        suppressHydrationWarning
-      >
-        <body>{children}</body>
-      </html>
-    </>
+    <div className={`${roboto.variable} ${playfair.variable}`}>{children}</div>
   );
 }

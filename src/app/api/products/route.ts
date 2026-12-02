@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
       search: params.get("search") ?? undefined,
       categoryId: params.get("categoryId") ?? undefined,
       size: params.get("size") ?? undefined,
-      color: params.get("size") ?? undefined,
+      color: params.get("color") ?? undefined,
       minPrice: params.get("minPrice") ?? undefined,
       maxPrice: params.get("maxPrice") ?? undefined,
       sortBy: params.get("sortBy") ?? undefined,

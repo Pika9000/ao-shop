@@ -1,4 +1,5 @@
 import React from "react";
+import Link from "next/link";
 import ProductCard, { ProductCardData } from "./ProductCard";
 import "./ProductSection.css";
 
@@ -6,15 +7,17 @@ interface ProductSectionProps {
   title: string;
   subtitle?: string;
   products: ProductCardData[];
+  viewAllHref?: string; // Thêm link xem tất cả (tùy chọn)
 }
 
 export default function ProductSection({
   title,
   subtitle,
   products,
+  viewAllHref,
 }: ProductSectionProps) {
   return (
-    <div className="section-two">
+    <section className="section-two">
       <div className="container container-2">
         {/* Phần tiêu đề động theo props */}
         <div className="row">
@@ -26,11 +29,13 @@ export default function ProductSection({
           </div>
         </div>
 
-        {/* Phần lưới sản phẩm tự động lặp theo mảng products */}
-        <div className="row">
-          {products.length > 0 ? (
+        {/* Phần lưới sản phẩm */}
+        <div className="row g-4">
+          {products && products.length > 0 ? (
             products.map((item) => (
-              <ProductCard key={item.id} product={item} />
+              <div key={item.id} className="col-xl-3 col-lg-4 col-md-6 col-12">
+                <ProductCard product={item} />
+              </div>
             ))
           ) : (
             <div className="col-12 text-center py-5 text-muted">
@@ -38,7 +43,16 @@ export default function ProductSection({
             </div>
           )}
         </div>
+
+        {/* Nút Xem tất cả nếu có truyền viewAllHref */}
+        {viewAllHref && products.length > 0 && (
+          <div className="text-center mt-4">
+            <Link href={viewAllHref} className="btn-view-all">
+              Xem tất cả
+            </Link>
+          </div>
+        )}
       </div>
-    </div>
+    </section>
   );
 }

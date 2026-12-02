@@ -1,4 +1,4 @@
-import prisma from "@/lib/prisma";
+import { prisma } from "@/lib/prisma";
 import type { GetFavoriteSchema } from "@/lib/validators/favorite.validator";
 
 // thêm sản phảm vào danh sách yêu thích
@@ -161,4 +161,3 @@ export async function checkFavoriteProducts(
 
   return favorites.map((item) => item.productId);
 }
-

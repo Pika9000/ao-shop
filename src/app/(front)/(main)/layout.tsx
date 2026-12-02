@@ -12,11 +12,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="vi">
-      <body>
-        <Nav />
-        {children}
-      </body>
-    </html>
+    <div className="main-layout">
+      <Nav />
+      {children}
+    </div>
   );
 }
