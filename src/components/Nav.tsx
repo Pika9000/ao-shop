@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSession, signOut } from "next-auth/react";
 import "./Nav.css";
 import { useFavorites } from "@/contexts/FavoriteContext";
+import { useCart } from "@/contexts/CartContext";
 
 export const Nav: React.FC = () => {
   // Lấy thông tin đăng nhập từ NextAuth
@@ -12,6 +13,9 @@ export const Nav: React.FC = () => {
 
   // Lấy số lượng sản phẩm yêu thích
   const { favoriteCount } = useFavorites();
+
+  // lấy số lượng giỏ hàng
+  const { cartCount, loadingCart } = useCart();
 
   // Quản lý trạng thái đóng/mở menu tài khoản
   const [isAccountOpen, setIsAccountOpen] = useState(false);
@@ -136,8 +140,18 @@ export const Nav: React.FC = () => {
                     </Link>
 
                     {/* Giỏ hàng */}
-                    <Link href="/cart" aria-label="Giỏ hàng">
+                    <Link
+                      href="/cart"
+                      className="cart-link"
+                      aria-label={`Giỏ hàng, ${cartCount} sản phẩm`}
+                    >
                       <i className="fi fi-rr-shopping-bag"></i>
+
+                      {!loadingCart && cartCount > 0 && (
+                        <span className="cart-count">
+                          {cartCount > 99 ? "99+" : cartCount}
+                        </span>
+                      )}
                     </Link>
 
                     {/* Tài khoản */}

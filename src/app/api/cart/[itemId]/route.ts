@@ -1,31 +1,45 @@
 import { NextRequest, NextResponse } from "next/server";
+import { ZodError } from "zod";
 import {
   CartError,
   removeCartItem,
   updateCartItemQuantity,
 } from "@/services/cart.service";
-import { getUserIdFromToken, OrderError } from "@/services/order.service";
 import { updateCartItemSchema } from "@/lib/validators/cart.validator";
-import { ZodError } from "zod";
-import { getCurrentUserId } from "@/lib/session";
+import { getAuthUserId } from "@/lib/get-auth-user";
 
-// PATCH: Cập nhật số lượng sản phẩm trong giỏ
+// PATCH: Cập nhật số lượng sản phẩm
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ itemId: string }> },
 ) {
   try {
-    const userId = await getCurrentUserId();
+    const userId = await getAuthUserId();
+
+    if (!userId) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Vui lòng đăng nhập để cập nhật giỏ hàng.",
+        },
+        { status: 401 },
+      );
+    }
 
     const { itemId } = await params;
     const body = await request.json();
+
+    // Kiểm tra số lượng bằng Zod
     const { quantity } = updateCartItemSchema.parse(body);
 
     const updatedCart = await updateCartItemQuantity(userId, itemId, quantity);
 
     return NextResponse.json({
       success: true,
-      message: "Cập nhật số lượng thành công.",
+      message:
+        quantity === 0
+          ? "Đã xóa sản phẩm khỏi giỏ hàng."
+          : "Cập nhật số lượng thành công.",
       data: updatedCart,
     });
   } catch (error) {
@@ -40,16 +54,15 @@ export async function PATCH(
       );
     }
 
-    const status =
-      error instanceof OrderError || error instanceof CartError
-        ? error.statusCode
-        : 500;
+    const status = error instanceof CartError ? error.statusCode : 500;
+
+    console.error("Lỗi cập nhật giỏ hàng:", error);
 
     return NextResponse.json(
       {
         success: false,
         message:
-          error instanceof OrderError || error instanceof CartError
+          error instanceof CartError
             ? error.message
             : "Lỗi máy chủ khi cập nhật giỏ hàng.",
       },
@@ -58,15 +71,26 @@ export async function PATCH(
   }
 }
 
-// DELETE: Xóa 1 sản phẩm khỏi giỏ hàng
+// DELETE: Xóa một sản phẩm khỏi giỏ hàng
 export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ itemId: string }> },
 ) {
   try {
-    import { getCurrentUserId } from "@/lib/session";
+    const userId = await getAuthUserId();
+
+    if (!userId) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Vui lòng đăng nhập để xóa sản phẩm.",
+        },
+        { status: 401 },
+      );
+    }
 
     const { itemId } = await params;
+
     const updatedCart = await removeCartItem(userId, itemId);
 
     return NextResponse.json({
@@ -75,16 +99,15 @@ export async function DELETE(
       data: updatedCart,
     });
   } catch (error) {
-    const status =
-      error instanceof OrderError || error instanceof CartError
-        ? error.statusCode
-        : 500;
+    const status = error instanceof CartError ? error.statusCode : 500;
+
+    console.error("Lỗi xóa sản phẩm khỏi giỏ hàng:", error);
 
     return NextResponse.json(
       {
         success: false,
         message:
-          error instanceof OrderError || error instanceof CartError
+          error instanceof CartError
             ? error.message
             : "Lỗi máy chủ khi xóa sản phẩm khỏi giỏ.",
       },

@@ -1,0 +1,175 @@
+/* Section 1: Tiêu đề */
+.SalePage .section-one .container-one {
+  margin: 20px 50px;
+}
+
+.SalePage .section-one .container-one .inner-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+.SalePage .section-one .inner-wrap h1 {
+  font-weight: 700;
+  margin: 0;
+}
+
+/* Section 2: Breadcrumb */
+.SalePage .section-two .container-two {
+  margin: 10px 100px 20px;
+}
+
+.SalePage .inner-breadcrumb {
+  --bs-breadcrumb-divider: ">";
+  --bs-breadcrumb-item-padding-x: 10px;
+  margin: 0;
+  font-size: 14px;
+}
+
+.SalePage .inner-breadcrumb .breadcrumb-item {
+  display: flex;
+  align-items: center;
+}
+
+.SalePage .inner-breadcrumb .breadcrumb-item a {
+  color: #6b7280;
+  text-decoration: none;
+}
+
+.SalePage .inner-breadcrumb .breadcrumb-item a:hover {
+  color: #1a1a1a;
+  text-decoration: underline;
+}
+
+.SalePage .inner-breadcrumb .breadcrumb-item.active {
+  color: #1a1a1a;
+  font-weight: 500;
+}
+
+/* Section 3: Thanh danh mục, bộ lọc sắp xếp và danh sách sản phẩm */
+.SalePage .section-three .container-three {
+  margin: 20px 100px 40px;
+}
+
+.SalePage .inner-tabs {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid #e5e7eb;
+  gap: 32px;
+}
+
+.SalePage .inner-tabs .nav-link {
+  color: #6b7280;
+  font-weight: 500;
+  padding: 12px 4px;
+}
+
+.SalePage .inner-tabs .nav-link:hover {
+  color: #1a1a1a;
+}
+
+.SalePage .inner-tabs .nav-link.active {
+  color: #1a1a1a;
+  font-weight: 700;
+  border-bottom-color: #1a1a1a;
+}
+
+.SalePage .inner-sort {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 15px;
+  margin-top: 24px;
+}
+
+.SalePage .inner-icon-sort {
+  display: flex;
+  align-items: center;
+  font-size: 20px;
+  color: #1a1a1a;
+}
+
+.SalePage .inner-title-sort {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.SalePage .inner-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  background-color: #ffffff;
+  color: #1a1a1a;
+  border: 1px solid #767676;
+  border-radius: 999px;
+  padding: 7px 20px;
+  font-size: 14px;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.SalePage .inner-sort-btn::after {
+  display: none;
+}
+
+.SalePage .inner-sort-btn i {
+  display: flex;
+  align-items: center;
+  font-size: 18px;
+  transition: transform 0.2s ease;
+}
+
+.SalePage .inner-sort-btn.show i {
+  transform: rotate(180deg);
+}
+
+.SalePage .inner-sort-menu {
+  min-width: 300px;
+  padding: 0;
+  margin-top: 8px !important;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  box-shadow: 0px 4px 16px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+}
+
+.SalePage .inner-sort-menu .dropdown-item {
+  padding: 14px 20px;
+  font-size: 14px;
+  color: #1a1a1a;
+  background-color: #ffffff;
+  border-bottom: 1px solid #eeeeee;
+}
+
+.SalePage .inner-sort-menu li:last-child .dropdown-item {
+  border-bottom: none;
+}
+
+.SalePage .inner-sort-menu .dropdown-item:hover,
+.SalePage .inner-sort-menu .dropdown-item.active {
+  background-color: #ebebeb;
+  color: #1a1a1a;
+}
+
+.SalePage .inner-tab-content {
+  margin-top: 30px;
+}
+
+/* Giá sản phẩm SALE */
+.SalePage .inner-price {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.SalePage .sale-final-price {
+  color: #dc2626;
+  font-weight: 700;
+}
+
+.SalePage .sale-original-price {
+  color: #999;
+  font-size: 0.9em;
+  text-decoration: line-through;
+}

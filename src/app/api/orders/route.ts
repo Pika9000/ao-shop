@@ -1,16 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  createOrder,
-  getMyOrders,
-  getUserIdFromToken,
-  OrderError,
-} from "@/services/order.service";
+import { createOrder, getMyOrders, OrderError } from "@/services/order.service";
 import { ZodError } from "zod";
 import {
   createOrderSchema,
   orderListQuerySchema,
 } from "@/lib/validators/order.validator";
 import { getCurrentUserId } from "@/lib/session";
+import { getAuthUserId } from "@/lib/get-auth-user";
 
 export async function POST(request: NextRequest) {
   try {

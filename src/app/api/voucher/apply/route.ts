@@ -2,9 +2,22 @@ import { NextRequest, NextResponse } from "next/server";
 import { applyVoucher, VoucherError } from "@/services/voucher.service";
 import { applyVoucherSchema } from "@/lib/validators/voucher.validator";
 import { ZodError } from "zod";
+import { getAuthUserId } from "@/lib/get-auth-user";
 
 export async function POST(request: NextRequest) {
   try {
+    const userId = await getAuthUserId();
+
+    if (!userId) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Vui lòng đăng nhập để sử dụng voucher.",
+        },
+        { status: 401 },
+      );
+    }
+
     // đọc dữu liệu JSON từ request body gửi lên
     const body = await request.json();
 

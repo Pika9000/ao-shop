@@ -11,7 +11,44 @@ export class CartError extends Error {
   }
 }
 
-// lấy chi tiết giỏ hàng của User (tự động tạo giỏ hàng nếu chưa có)
+// Kiểm tra sản phẩm có đang trong thời gian SALE không
+function isProductOnSale(product: {
+  salePercent: unknown;
+  saleStartAt: Date | null;
+  saleEndAt: Date | null;
+}) {
+  const now = new Date();
+  const salePercent = Number(product.salePercent ?? 0);
+
+  return (
+    salePercent > 0 &&
+    salePercent <= 100 &&
+    (!product.saleStartAt || product.saleStartAt <= now) &&
+    (!product.saleEndAt || product.saleEndAt >= now)
+  );
+}
+
+// Tính giá SALE cho một variant
+function calculateCartPricing(
+  originalPrice: number,
+  salePercent: number,
+  isSale: boolean,
+) {
+  const finalPrice = isSale
+    ? Math.round(originalPrice * (1 - salePercent / 100))
+    : originalPrice;
+
+  return {
+    originalUnitPrice: originalPrice,
+    unitPrice: finalPrice,
+    discountAmount: originalPrice - finalPrice,
+    discountPercent: isSale ? salePercent : 0,
+    isSale,
+  };
+}
+
+// Lấy chi tiết giỏ hàng của User
+// Tự động tạo giỏ hàng nếu chưa có
 export async function getMyCart(userId: string) {
   let cart = await prisma.cart.findUnique({
     where: { userId },
@@ -27,7 +64,11 @@ export async function getMyCart(userId: string) {
                   name: true,
                   price: true,
                   imageUrl: true,
-                  slug: true,
+
+                  // Thông tin SALE
+                  salePercent: true,
+                  saleStartAt: true,
+                  saleEndAt: true,
                 },
               },
             },
@@ -37,6 +78,7 @@ export async function getMyCart(userId: string) {
     },
   });
 
+  // Nếu chưa có thì tạo giỏ hàng mới
   if (!cart) {
     cart = await prisma.cart.create({
       data: { userId },
@@ -51,7 +93,9 @@ export async function getMyCart(userId: string) {
                     name: true,
                     price: true,
                     imageUrl: true,
-                    slug: true,
+                    salePercent: true,
+                    saleStartAt: true,
+                    saleEndAt: true,
                   },
                 },
               },
@@ -62,31 +106,57 @@ export async function getMyCart(userId: string) {
     });
   }
 
-  // Tính toán tổng tiền tạm tính và format lại dữ liệu cho Frontend dễ dùng
   let subtotal = 0;
+  let originalSubtotal = 0;
   let totalItems = 0;
 
   const formattedItems = cart.items.map((item) => {
-    const unitPrice = Number(item.variant.price ?? item.variant.product.price);
-    const lineTotal = unitPrice * item.quantity;
+    // Giá gốc của variant, fallback về giá Product
+    const originalPrice = Number(
+      item.variant.price ?? item.variant.product.price,
+    );
+
+    // Kiểm tra SALE
+    const product = item.variant.product;
+    const isSale = isProductOnSale(product);
+
+    const salePercent = isSale ? Number(product.salePercent) : 0;
+
+    // Tính giá hiện tại
+    const pricing = calculateCartPricing(originalPrice, salePercent, isSale);
+
+    const lineTotal = pricing.unitPrice * item.quantity;
+    const originalLineTotal = pricing.originalUnitPrice * item.quantity;
 
     subtotal += lineTotal;
+    originalSubtotal += originalLineTotal;
     totalItems += item.quantity;
 
     return {
       id: item.id,
       variantId: item.variantId,
       quantity: item.quantity,
-      unitPrice,
+
+      // Giá hiện tại sau SALE
+      unitPrice: pricing.unitPrice,
       lineTotal,
+
+      // Thông tin giá gốc và giảm giá
+      originalUnitPrice: pricing.originalUnitPrice,
+      originalLineTotal,
+      discountAmount: pricing.discountAmount * item.quantity,
+      discountPercent: pricing.discountPercent,
+      isSale: pricing.isSale,
+
       stockQuantity: item.variant.stockQuantity,
       isOutOfStock: item.variant.stockQuantity < item.quantity,
+
       product: {
-        id: item.variant.product.id,
-        name: item.variant.product.name,
-        slug: item.variant.product.slug,
-        imageUrl: item.variant.product.imageUrl,
+        id: product.id,
+        name: product.name,
+        imageUrl: product.imageUrl,
       },
+
       variant: {
         size: item.variant.size,
         color: item.variant.color,
@@ -98,11 +168,20 @@ export async function getMyCart(userId: string) {
     id: cart.id,
     items: formattedItems,
     totalItems,
+
+    // Tổng tiền sau khi áp dụng SALE
     subtotal,
+
+    // Tổng tiền trước khi giảm
+    originalSubtotal,
+
+    // Tổng số tiền khách tiết kiệm
+    totalSavings: originalSubtotal - subtotal,
   };
 }
 
-// Thêm biến thể sản phẩm vào giỏ (Cộng dồn số lượng nếu đã tồn tại)
+// Thêm biến thể sản phẩm vào giỏ
+// Cộng dồn số lượng nếu đã tồn tại
 export async function addToCart(userId: string, input: AddToCartInput) {
   const { variantId, quantity } = input;
 
@@ -119,7 +198,7 @@ export async function addToCart(userId: string, input: AddToCartInput) {
     throw new CartError("Sản phẩm này hiện đã hết hàng.", 400);
   }
 
-  // Tìm hoặc tạo giỏ hàng cho user
+  // Tìm hoặc tạo giỏ hàng
   let cart = await prisma.cart.findUnique({
     where: { userId },
   });
@@ -130,7 +209,7 @@ export async function addToCart(userId: string, input: AddToCartInput) {
     });
   }
 
-  // Kiểm tra xem sản phẩm đã có trong giỏ chưa
+  // Kiểm tra sản phẩm đã có trong giỏ chưa
   const existingItem = await prisma.cartItem.findFirst({
     where: {
       cartId: cart.id,
@@ -166,16 +245,16 @@ export async function addToCart(userId: string, input: AddToCartInput) {
     });
   }
 
+  // Trả về giỏ hàng với giá SALE mới nhất
   return await getMyCart(userId);
 }
 
-// Cập nhật số lượng của 1 dòng trong giỏ (Tăng / Giảm)
+// Cập nhật số lượng của một dòng trong giỏ
 export async function updateCartItemQuantity(
   userId: string,
   itemId: string,
   quantity: number,
 ) {
-  // Đảm bảo item này thuộc đúng giỏ hàng của userId đang gọi
   const cartItem = await prisma.cartItem.findFirst({
     where: {
       id: itemId,
@@ -190,12 +269,21 @@ export async function updateCartItemQuantity(
     throw new CartError("Không tìm thấy sản phẩm trong giỏ hàng.", 404);
   }
 
-  // Nếu số lượng = 0 thì xóa luôn khỏi giỏ hàng
+  if (!Number.isInteger(quantity) || quantity < 0) {
+    throw new CartError("Số lượng sản phẩm không hợp lệ.", 400);
+  }
+
+  // Số lượng = 0 thì xóa khỏi giỏ
   if (quantity === 0) {
     await prisma.cartItem.delete({
       where: { id: itemId },
     });
+
     return await getMyCart(userId);
+  }
+
+  if (quantity > 100) {
+    throw new CartError("Số lượng tối đa cho một sản phẩm là 100.", 400);
   }
 
   // Kiểm tra tồn kho
@@ -211,10 +299,11 @@ export async function updateCartItemQuantity(
     data: { quantity },
   });
 
+  // Tính lại giá theo trạng thái SALE hiện tại
   return await getMyCart(userId);
 }
 
-// Xóa 1 sản phẩm khỏi giỏ hàng
+// Xóa một sản phẩm khỏi giỏ hàng
 export async function removeCartItem(userId: string, itemId: string) {
   const cartItem = await prisma.cartItem.findFirst({
     where: {

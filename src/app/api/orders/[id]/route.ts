@@ -1,12 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  getMyOrderById,
-  getUserIdFromToken,
-  OrderError,
-} from "@/services/order.service";
+import { getMyOrderById, OrderError } from "@/services/order.service";
 import { ZodError } from "zod";
 import { orderIdSchema } from "@/lib/validators/order.validator";
 import { getCurrentUserId } from "@/lib/session";
+import { getAuthUserId } from "@/lib/get-auth-user";
 
 // xem chi tiết đơn hàng
 type RouteContext = {

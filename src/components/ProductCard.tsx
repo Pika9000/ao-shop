@@ -8,33 +8,48 @@ export interface ProductCardData {
   id: string;
   name: string;
   price: number | string;
+
   image?: string | null;
   imageUrl?: string | null;
   badge?: string | null;
+
+  // Thông tin SALE
+  isSale?: boolean;
+  salePercent?: number | string | null;
+  originalPrice?: number | string;
+  finalPrice?: number | string;
 }
 
-export default function ProductCard({
-  product,
-}: {
-  product: ProductCardData;
-}) {
-  const {
-    isFavorite,
-    toggleFavorite,
-  } = useFavorites();
+export default function ProductCard({ product }: { product: ProductCardData }) {
+  const { isFavorite, toggleFavorite } = useFavorites();
 
   const [isPending, setIsPending] = useState(false);
 
-  // Kiểm tra sản phẩm đã được yêu thích chưa
   const isLiked = isFavorite(product.id);
 
   const displayImage =
     product.imageUrl || product.image || "/images/placeholder.png";
 
-  const formattedPrice =
-    `${Number(product.price).toLocaleString("vi-VN")}đ`;
+  // Chuyển giá về kiểu number
+  const originalPrice = Number(product.originalPrice ?? product.price);
 
-  // Xử lý khi nhấn nút yêu thích
+  const finalPrice = Number(product.finalPrice ?? product.price);
+
+  const discountPercent = Number(product.salePercent ?? 0);
+
+  // Kiểm tra sản phẩm có đang SALE không
+  const hasSale =
+    product.isSale === true &&
+    Number.isFinite(originalPrice) &&
+    Number.isFinite(finalPrice) &&
+    originalPrice > 0 &&
+    finalPrice >= 0 &&
+    finalPrice < originalPrice;
+
+  // Định dạng tiền Việt Nam
+  const formatPrice = (price: number) => `${price.toLocaleString("vi-VN")}đ`;
+
+  // Thêm hoặc bỏ yêu thích
   const handleToggleFavorite = async () => {
     if (isPending) return;
 
@@ -44,8 +59,10 @@ export default function ProductCard({
       const success = await toggleFavorite(product.id);
 
       if (!success) {
-        console.log("Không thể cập nhật sản phẩm yêu thích.");
+        console.error("Không thể cập nhật sản phẩm yêu thích.");
       }
+    } catch (error) {
+      console.error("Lỗi khi cập nhật sản phẩm yêu thích:", error);
     } finally {
       setIsPending(false);
     }
@@ -54,57 +71,63 @@ export default function ProductCard({
   return (
     <div className="container-box">
       <div className="inner-wrap">
+        {/* Ảnh sản phẩm */}
         <div className="inner-top">
           <Link href={`/products/${product.id}`}>
-            <img
-              src={displayImage}
-              alt={product.name}
-              loading="lazy"
-            />
+            <img src={displayImage} alt={product.name} loading="lazy" />
           </Link>
 
+          {/* Nút yêu thích */}
           <button
             type="button"
             onClick={handleToggleFavorite}
             disabled={isPending}
             className={`btn-wishlist ${isLiked ? "is-liked" : ""}`}
-            aria-label={
-              isLiked ? "Bỏ yêu thích" : "Thêm vào yêu thích"
-            }
+            aria-label={isLiked ? "Bỏ yêu thích" : "Thêm vào yêu thích"}
             aria-pressed={isLiked}
           >
-            <i
-              className={
-                isLiked ? "fi fi-sr-heart" : "fi fi-rr-heart"
-              }
-            ></i>
+            <i className={isLiked ? "fi fi-sr-heart" : "fi fi-rr-heart"}></i>
           </button>
 
-          {product.badge && (
+          {/* Nhãn SALE */}
+          {hasSale ? (
             <div className="container-tab">
-              <div className="tab-new">
-                {product.badge}
-              </div>
+              <div className="tab-new">-{discountPercent}%</div>
             </div>
+          ) : (
+            product.badge && (
+              <div className="container-tab">
+                <div className="tab-new">{product.badge}</div>
+              </div>
+            )
           )}
         </div>
 
+        {/* Thông tin sản phẩm */}
         <div className="inner-bot">
-          <Link
-            href={`/products/${product.id}`}
-            className="inner-title"
-          >
+          <Link href={`/products/${product.id}`} className="inner-title">
             {product.name}
           </Link>
 
+          {/* Giá sản phẩm */}
           <div className="inner-price">
-            {formattedPrice}
+            {hasSale ? (
+              <>
+                <span className="sale-final-price">
+                  {formatPrice(finalPrice)}
+                </span>
+
+                <span className="sale-original-price">
+                  {formatPrice(originalPrice)}
+                </span>
+              </>
+            ) : (
+              <span>{formatPrice(originalPrice)}</span>
+            )}
           </div>
 
-          <Link
-            href={`/products/${product.id}`}
-            className="btn-buy-now"
-          >
+          {/* Nút mua ngay */}
+          <Link href={`/products/${product.id}`} className="btn-buy-now">
             Mua ngay
           </Link>
         </div>

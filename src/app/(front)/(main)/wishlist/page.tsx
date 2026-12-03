@@ -53,7 +53,7 @@ export default function WishlistPage() {
       setError("");
       setIsLoading(true);
 
-      const response = await fetch("/api/favorites?page=1&limit=100", {
+      const response = await fetch("/api/favorites?page=1&limit=50", {
         method: "GET",
         cache: "no-store",
       });

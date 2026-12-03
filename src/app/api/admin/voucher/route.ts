@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { upsertVoucherSchema } from "@/lib/validators/voucher.validator";
-import { getUserIdFromToken, OrderError } from "@/services/order.service";
+import { getAuthUserId } from "@/lib/get-auth-user";
+import { OrderError } from "@/services/order.service";
 import { ZodError } from "zod";
 import { Prisma } from "@prisma/client";
 
@@ -17,8 +18,8 @@ async function verifyAdmin(request: NextRequest) {
   }
 
   try {
-    const userId = await getUserIdFromToken(token);
-
+    const userId = await getAuthUserId();
+    
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: { role: true },

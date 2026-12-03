@@ -4,7 +4,8 @@ import {
   deleteAddress,
   updateAddress,
 } from "@/services/address.service";
-import { getUserIdFromToken, OrderError } from "@/services/order.service";
+import { getAuthUserId } from "@/lib/get-auth-user";
+import { OrderError } from "@/services/order.service";
 import { upsertAddressSchema } from "@/lib/validators/address.validator";
 import { ZodError } from "zod";
 import { getCurrentUserId } from "@/lib/session";

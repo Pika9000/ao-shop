@@ -1,14 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
-import { addToCart, CartError, getMyCart } from "@/services/cart.service";
-import { getUserIdFromToken, OrderError } from "@/services/order.service";
-import { addToCartSchema } from "@/lib/validators/cart.validator";
 import { ZodError } from "zod";
-import { getCurrentUserId } from "@/lib/session";
+import { addToCart, CartError, getMyCart } from "@/services/cart.service";
+import { addToCartSchema } from "@/lib/validators/cart.validator";
+import { getAuthUserId } from "@/lib/get-auth-user";
 
-// GET: Xem giỏ hàng hiện tại
-export async function GET(request: NextRequest) {
+// GET: Lấy giỏ hàng của người dùng hiện tại
+export async function GET() {
   try {
-    const userId = await getCurrentUserId();
+    const userId = await getAuthUserId();
+
+    // Bắt buộc đăng nhập
+    if (!userId) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Vui lòng đăng nhập để xem giỏ hàng.",
+        },
+        { status: 401 },
+      );
+    }
 
     const cart = await getMyCart(userId);
 
@@ -17,16 +27,15 @@ export async function GET(request: NextRequest) {
       data: cart,
     });
   } catch (error) {
-    const status =
-      error instanceof OrderError || error instanceof CartError
-        ? error.statusCode
-        : 500;
+    console.error("Lỗi lấy giỏ hàng:", error);
+
+    const status = error instanceof CartError ? error.statusCode : 500;
 
     return NextResponse.json(
       {
         success: false,
         message:
-          error instanceof OrderError || error instanceof CartError
+          error instanceof CartError
             ? error.message
             : "Lỗi máy chủ khi lấy giỏ hàng.",
       },
@@ -38,9 +47,21 @@ export async function GET(request: NextRequest) {
 // POST: Thêm sản phẩm vào giỏ hàng
 export async function POST(request: NextRequest) {
   try {
-    const userId = await getCurrentUserId();
+    const userId = await getAuthUserId();
+
+    if (!userId) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng.",
+        },
+        { status: 401 },
+      );
+    }
 
     const body = await request.json();
+
+    // Kiểm tra dữ liệu đầu vào bằng Zod
     const validatedData = addToCartSchema.parse(body);
 
     const updatedCart = await addToCart(userId, validatedData);
@@ -65,16 +86,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const status =
-      error instanceof OrderError || error instanceof CartError
-        ? error.statusCode
-        : 500;
+    const status = error instanceof CartError ? error.statusCode : 500;
+
+    console.error("Lỗi thêm vào giỏ hàng:", error);
 
     return NextResponse.json(
       {
         success: false,
         message:
-          error instanceof OrderError || error instanceof CartError
+          error instanceof CartError
             ? error.message
             : "Lỗi máy chủ khi thêm vào giỏ hàng.",
       },

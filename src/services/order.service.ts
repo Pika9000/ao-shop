@@ -1,6 +1,5 @@
 import { prisma } from "@/lib/prisma";
 import { OrderStatus, PaymentStatus, Prisma } from "@prisma/client";
-import { jwtVerify } from "jose";
 import { CreateOrderInput } from "@/lib/validators/order.validator";
 import {
   applyVoucher,
@@ -18,36 +17,38 @@ export class OrderError extends Error {
   }
 }
 
-// xác thục người dùng qua JWT
-function getJwtSecret(): Uint8Array {
-  const secret = process.env.JWT_SECRET;
+// Kiểm tra sản phẩm có đang trong thời gian SALE không
+function isProductOnSale(product: {
+  salePercent: Prisma.Decimal | number | null;
+  saleStartAt: Date | null;
+  saleEndAt: Date | null;
+}) {
+  const now = new Date();
+  const salePercent = Number(product.salePercent ?? 0);
 
-  if (!secret || secret.length < 32) {
-    throw new OrderError("JWT_SECRET chưa được cấu hình hợp lệ.", 500);
-  }
-
-  return new TextEncoder().encode(secret);
+  return (
+    salePercent > 0 &&
+    salePercent <= 100 &&
+    (!product.saleStartAt || product.saleStartAt <= now) &&
+    (!product.saleEndAt || product.saleEndAt >= now)
+  );
 }
 
-// Xác minh JWT và lấy ID khách hàng.
-export async function getUserIdFromToken(token?: string): Promise<string> {
-  if (!token) {
-    throw new OrderError("Bạn cần đăng nhập để thực hiện chức năng này.", 401);
+// Tính giá bán thực tế sau khi áp dụng SALE
+function calculateOrderPrice(
+  originalPrice: Prisma.Decimal,
+  salePercent: number,
+  isSale: boolean,
+) {
+  if (!isSale) {
+    return originalPrice;
   }
 
-  try {
-    const { payload } = await jwtVerify(token, getJwtSecret(), {
-      algorithms: ["HS256"],
-    });
+  const discountedPrice = Math.round(
+    originalPrice.toNumber() * (1 - salePercent / 100),
+  );
 
-    if (typeof payload.sub !== "string" || !payload.sub) {
-      throw new Error("Invalid subject");
-    }
-
-    return payload.sub;
-  } catch {
-    throw new OrderError("Phiên đăng nhập không hợp lệ hoặc đã hết hạn.", 401);
-  }
+  return new Prisma.Decimal(discountedPrice);
 }
 
 // Chuẩn hóa thông tin địa chỉ khách nhập.
@@ -198,19 +199,38 @@ export async function createOrder(userId: string, input: CreateOrderInput) {
           );
         }
 
-        // Lấy giá từ database, không lấy giá từ client
-        const price = variant.price ?? variant.product.price;
+        // Giá gốc của variant
+        // Nếu variant không có giá riêng thì lấy giá Product
+        const originalPrice = variant.price ?? variant.product.price;
 
-        if (price.lessThan(0)) {
+        if (originalPrice.lessThan(0)) {
           throw new OrderError("Giá sản phẩm không hợp lệ.", 500);
         }
 
-        subtotal = subtotal.add(price.mul(quantity));
+        // Kiểm tra sản phẩm có đang SALE không
+        const isSale = isProductOnSale({
+          salePercent: variant.product.salePercent,
+          saleStartAt: variant.product.saleStartAt,
+          saleEndAt: variant.product.saleEndAt,
+        });
 
+        const salePercent = isSale ? Number(variant.product.salePercent) : 0;
+
+        // Tính giá sau khi giảm
+        const priceAtTime = calculateOrderPrice(
+          originalPrice,
+          salePercent,
+          isSale,
+        );
+
+        // Tính tổng tiền theo giá SALE
+        subtotal = subtotal.add(priceAtTime.mul(quantity));
+
+        // Lưu giá tại thời điểm đặt hàng
         orderItems.push({
           variantId,
           quantity,
-          priceAtTime: price,
+          priceAtTime,
           productName: variant.product.name,
           variantInfo: `Size: ${variant.size}; Màu: ${variant.color}`,
           imageUrl: variant.product.imageUrl,

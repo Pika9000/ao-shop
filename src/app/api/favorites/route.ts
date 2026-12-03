@@ -7,9 +7,10 @@ import {
 import { addFavorite, getFavorites } from "@/services/favorite.service";
 
 // GET: Lấy danh sách sản phẩm yêu thích
+
 export async function GET(request: NextRequest) {
   try {
-    // Kiểm tra đăng nhập
+    // 1. Kiểm tra đăng nhập
     const userId = await getAuthUserId();
 
     if (!userId) {
@@ -19,16 +20,32 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Lấy tham số phân trang từ URL
+    // 2. Lấy tham số phân trang
     const searchParams = request.nextUrl.searchParams;
 
-    const pagination = getFavoriteSchema.parse({
-      page: searchParams.get("page") ?? undefined,
-      limit: searchParams.get("limit") ?? undefined,
-    });
+    const rawPagination = {
+      page: searchParams.get("page") ?? "1",
+      limit: searchParams.get("limit") ?? "10",
+    };
 
-    // Gọi service lấy danh sách yêu thích
-    const result = await getFavorites(userId, pagination);
+    // 3. Kiểm tra dữ liệu bằng Zod
+    const paginationResult = getFavoriteSchema.safeParse(rawPagination);
+
+    if (!paginationResult.success) {
+      console.error("Lỗi validate phân trang:", paginationResult.error.issues);
+
+      return NextResponse.json(
+        {
+          message: "Tham số phân trang không hợp lệ",
+          errors: paginationResult.error.issues,
+          received: rawPagination,
+        },
+        { status: 400 },
+      );
+    }
+
+    // 4. Lấy danh sách yêu thích
+    const result = await getFavorites(userId, paginationResult.data);
 
     return NextResponse.json(
       {
@@ -40,13 +57,6 @@ export async function GET(request: NextRequest) {
     );
   } catch (error) {
     console.error("GET /api/favorites error:", error);
-
-    if (error instanceof Error && error.name === "ZodError") {
-      return NextResponse.json(
-        { message: "Tham số phân trang không hợp lệ" },
-        { status: 400 },
-      );
-    }
 
     return NextResponse.json(
       { message: "Không thể lấy danh sách yêu thích" },
