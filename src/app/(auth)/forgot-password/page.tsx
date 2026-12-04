@@ -164,16 +164,6 @@ export default function ForgotPasswordPage() {
       return;
     }
 
-    if (!/[A-Z]/.test(newPassword)) {
-      setError("Mật khẩu phải có ít nhất 1 chữ cái viết hoa.");
-      return;
-    }
-
-    if (!/[0-9]/.test(newPassword)) {
-      setError("Mật khẩu phải có ít nhất 1 chữ số.");
-      return;
-    }
-
     if (newPassword !== confirmPassword) {
       setError("Mật khẩu xác nhận không khớp.");
       return;
@@ -442,8 +432,6 @@ export default function ForgotPasswordPage() {
 
               <ul className="fp-checklist">
                 <li>• Ít nhất 8 ký tự</li>
-                <li>• Có ít nhất 1 chữ cái viết hoa (A-Z)</li>
-                <li>• Có ít nhất 1 chữ số (0-9)</li>
               </ul>
 
               <div className="form-group">
