@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { AuthError, verifyOtp } from "@/services/auth.service";
+import { AuthError, verifyResetOtp } from "@/services/auth.service";
 import { ZodError } from "zod";
 import { verifyOtpSchema } from "@/lib/validators/auth.validator";
 
@@ -10,7 +10,7 @@ export async function POST(request: NextRequest) {
 
     const validatedData = verifyOtpSchema.parse(body);
 
-    const result = await verifyOtp(validatedData);
+    const result = await verifyResetOtp(validatedData);
 
     return NextResponse.json(result);
   } catch (error) {

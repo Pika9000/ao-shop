@@ -265,8 +265,8 @@ export async function sendOtp(data: SendOtpInput, purpose: OtpPurpose) {
     await sendEmail(
       email,
       purpose === "verify"
-        ? "Xác minh tài khoản Ao Shop"
-        : "Đặt lại mật khẩu Ao Shop",
+        ? "Xác minh tài khoản LUMEN"
+        : "Đặt lại mật khẩu LUMEN",
       code,
     );
   } catch (emailError) {

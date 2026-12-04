@@ -1,5 +1,3 @@
-// đường dẫn đến kết nối gg
-
 import NextAuth from "next-auth";
 import { authOptions } from "@/lib/auth-options";
 
