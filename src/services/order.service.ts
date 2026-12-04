@@ -503,6 +503,17 @@ export async function cancelOrder(userId: string, orderId: string) {
       throw new OrderError("Đơn hàng đã được hủy trước đó.", 409);
     }
 
+    // Cập nhật các giao dịch chưa thanh toán thành FAILED
+    await tx.payment.updateMany({
+      where: {
+        orderId: order.id,
+        status: PaymentStatus.PENDING,
+      },
+      data: {
+        status: PaymentStatus.FAILED,
+      },
+    });
+
     // Hoàn lại số lượng tồn kho cho từng biến thể sản phẩm
     for (const item of order.orderItems) {
       await tx.productVariant.update({

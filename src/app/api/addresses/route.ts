@@ -1,31 +1,42 @@
 import { NextRequest, NextResponse } from "next/server";
+import { ZodError } from "zod";
 import {
   AddressError,
   createAddress,
   getMyAddresses,
 } from "@/services/address.service";
 import { getAuthUserId } from "@/lib/get-auth-user";
-import { OrderError } from "@/services/order.service";import { upsertAddressSchema } from "@/lib/validators/address.validator";
-import { ZodError } from "zod";
-import { getCurrentUserId } from "@/lib/session";
+import { upsertAddressSchema } from "@/lib/validators/address.validator";
 
-// GET: Lấy danh sách
-export async function GET(request: NextRequest) {
+// GET: Lấy danh sách địa chỉ
+export async function GET() {
   try {
-    const userId = await getCurrentUserId();
+    const userId = await getAuthUserId();
+
+    if (!userId) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Vui lòng đăng nhập.",
+        },
+        { status: 401 },
+      );
+    }
 
     const addresses = await getMyAddresses(userId);
-    return NextResponse.json({ success: true, data: addresses });
+
+    return NextResponse.json({
+      success: true,
+      data: addresses,
+    });
   } catch (error) {
-    const status =
-      error instanceof OrderError || error instanceof AddressError
-        ? error.statusCode
-        : 500;
+    const status = error instanceof AddressError ? error.statusCode : 500;
+
     return NextResponse.json(
       {
         success: false,
         message:
-          error instanceof OrderError || error instanceof AddressError
+          error instanceof AddressError
             ? error.message
             : "Lỗi máy chủ khi lấy sổ địa chỉ.",
       },
@@ -34,15 +45,26 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST: tạo mới
+// POST: Thêm địa chỉ mới
 export async function POST(request: NextRequest) {
   try {
-    const userId = await getCurrentUserId();
+    const userId = await getAuthUserId();
+
+    if (!userId) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Vui lòng đăng nhập.",
+        },
+        { status: 401 },
+      );
+    }
 
     const body = await request.json();
     const validatedData = upsertAddressSchema.parse(body);
 
     const newAddress = await createAddress(userId, validatedData);
+
     return NextResponse.json(
       {
         success: true,
@@ -62,15 +84,24 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
-    const status =
-      error instanceof OrderError || error instanceof AddressError
-        ? error.statusCode
-        : 500;
+
+    if (error instanceof SyntaxError) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Dữ liệu JSON không hợp lệ.",
+        },
+        { status: 400 },
+      );
+    }
+
+    const status = error instanceof AddressError ? error.statusCode : 500;
+
     return NextResponse.json(
       {
         success: false,
         message:
-          error instanceof OrderError || error instanceof AddressError
+          error instanceof AddressError
             ? error.message
             : "Lỗi máy chủ khi thêm địa chỉ.",
       },

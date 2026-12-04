@@ -188,9 +188,18 @@ export async function getProducts(options: Partial<ProductListOptions> = {}) {
   const where: Prisma.ProductWhereInput = {
     ...(search
       ? {
-          name: {
-            contains: search,
-          },
+          OR: [
+            {
+              name: {
+                contains: search,
+              },
+            },
+            {
+              description: {
+                contains: search,
+              },
+            },
+          ],
         }
       : {}),
 
