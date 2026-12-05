@@ -152,6 +152,70 @@ function addSaleInfo(product: ProductWithDetails) {
   };
 }
 
+// lấy số lượng đã bán
+async function getProductSoldCounts(): Promise<Map<string, number>> {
+  const validOrderStatuses = [
+    "PAID",
+    "PROCESSING",
+    "SHIPPED",
+    "DELIVERED",
+  ] as const;
+
+  // Bước 1: Cộng số lượng OrderItem theo từng ProductVariant.
+  const soldByVariant = await prisma.orderItem.groupBy({
+    by: ["variantId"],
+    where: {
+      order: {
+        status: {
+          in: [...validOrderStatuses],
+        },
+      },
+    },
+    _sum: {
+      quantity: true,
+    },
+  });
+
+  if (soldByVariant.length === 0) {
+    return new Map();
+  }
+
+  // Bước 2: Lấy productId tương ứng với từng variantId.
+  const variants = await prisma.productVariant.findMany({
+    where: {
+      id: {
+        in: soldByVariant.map((item) => item.variantId),
+      },
+    },
+    select: {
+      id: true,
+      productId: true,
+    },
+  });
+
+  const variantToProduct = new Map(
+    variants.map((variant) => [variant.id, variant.productId]),
+  );
+
+  // Bước 3: Cộng số lượng các variant về sản phẩm gốc.
+  const productSoldCounts = new Map<string, number>();
+
+  for (const item of soldByVariant) {
+    const productId = variantToProduct.get(item.variantId);
+
+    if (!productId) continue;
+
+    const quantity = item._sum.quantity ?? 0;
+
+    productSoldCounts.set(
+      productId,
+      (productSoldCounts.get(productId) ?? 0) + quantity,
+    );
+  }
+
+  return productSoldCounts;
+}
+
 // 1. Lấy danh sách, tìm kiếm, lọc và phân trang
 export async function getProducts(options: Partial<ProductListOptions> = {}) {
   const {
@@ -246,28 +310,76 @@ export async function getProducts(options: Partial<ProductListOptions> = {}) {
 
   const skip = (page - 1) * limit;
 
-  const [products, total] = await prisma.$transaction([
-    prisma.product.findMany({
+  // Đếm tổng số sản phẩm thỏa mãn điều kiện lọc.
+  const total = await prisma.product.count({
+    where,
+  });
+
+  let products: ProductWithDetails[];
+
+  if (sortBy === "best_selling") {
+    // Lấy tất cả sản phẩm phù hợp trước khi phân trang.
+    const allProducts = await prisma.product.findMany({
+      where,
+      select: productSelect,
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+
+    const soldCounts = await getProductSoldCounts();
+
+    // Sắp xếp theo số lượng bán giảm dần.
+    // Nếu bằng nhau, sản phẩm mới hơn được xếp trước.
+    allProducts.sort((a, b) => {
+      const soldA = soldCounts.get(a.id) ?? 0;
+      const soldB = soldCounts.get(b.id) ?? 0;
+
+      if (soldB !== soldA) {
+        return soldB - soldA;
+      }
+
+      return b.createdAt.getTime() - a.createdAt.getTime();
+    });
+
+    // Phân trang sau khi đã sắp xếp.
+    products = allProducts.slice(skip, skip + limit);
+  } else {
+    let orderBy: Prisma.ProductOrderByWithRelationInput;
+
+    switch (sortBy) {
+      case "price_asc":
+        orderBy = { price: "asc" };
+        break;
+
+      case "price_desc":
+        orderBy = { price: "desc" };
+        break;
+
+      case "newest":
+      default:
+        orderBy = { createdAt: "desc" };
+        break;
+    }
+
+    products = await prisma.product.findMany({
       where,
       select: productSelect,
       orderBy,
       skip,
       take: limit,
-    }),
-
-    prisma.product.count({ where }),
-  ]);
+    });
+  }
 
   return {
     data: products.map(addSaleInfo),
-
     pagination: {
       page,
       limit,
       total,
       totalPages: Math.ceil(total / limit),
       hasNextPage: page * limit < total,
-      hasPreviousPage: page > 1,
+      hasPrevPage: page > 1,
     },
   };
 }

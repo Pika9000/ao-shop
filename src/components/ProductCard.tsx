@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useFavorites } from "@/contexts/FavoriteContext";
 import { useCart } from "@/contexts/CartContext";
+import { useSession } from "next-auth/react";
 import "./ProductCard.css";
 
 export interface ProductCardData {
@@ -35,6 +36,7 @@ export interface ProductCardData {
 
 export default function ProductCard({ product }: { product: ProductCardData }) {
   const router = useRouter();
+  const { status } = useSession();
 
   const { isFavorite, toggleFavorite } = useFavorites();
   const { addToCart } = useCart();
@@ -70,6 +72,17 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
 
   // Thêm / bỏ yêu thích
   const handleToggleFavorite = async () => {
+    // Đang kiểm tra trạng thái đăng nhập
+    if (status === "loading") return;
+
+    // Chưa đăng nhập thì chuyển đến trang đăng nhập
+    if (status === "unauthenticated") {
+      router.push(
+        `/login?callbackUrl=${encodeURIComponent(window.location.pathname)}`,
+      );
+      return;
+    }
+
     if (isPending) return;
 
     setIsPending(true);

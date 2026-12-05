@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import ProductCard, { ProductCardData } from "@/components/ProductCard";
+import ProductCard, { type ProductCardData } from "@/components/ProductCard";
 import "./sale.css";
 
 type ProductPricing = {
@@ -23,7 +23,6 @@ type SaleProduct = ProductCardData & {
   isSale?: boolean;
 
   minVariantPrice?: number | string;
-
   minVariantPricing?: ProductPricing;
   pricing?: ProductPricing;
 };
@@ -32,6 +31,8 @@ type SortOption = {
   label: string;
   value: string;
 };
+
+const PAGE_SIZE = 12;
 
 const SORT_OPTIONS: SortOption[] = [
   { label: "Giá thấp nhất", value: "price_asc" },
@@ -137,11 +138,15 @@ function getProductPricing(product: SaleProduct) {
 
 export default function SalePage() {
   const [products, setProducts] = useState<SaleProduct[]>([]);
+
   const [activeCategory, setActiveCategory] = useState("all");
   const [selectedSort, setSelectedSort] = useState("price_asc");
 
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+
+  // Trạng thái phân trang
+  const [currentPage, setCurrentPage] = useState(1);
 
   // Lấy sản phẩm SALE từ API
   useEffect(() => {
@@ -152,7 +157,7 @@ export default function SalePage() {
         setIsLoading(true);
         setError("");
 
-        // Các bộ lọc đặc biệt sẽ xử lý ở frontend.
+        // Các bộ lọc đặc biệt được xử lý ở frontend
         const apiSortBy =
           selectedSort === "under_99k" || selectedSort.startsWith("percent_")
             ? "newest"
@@ -208,20 +213,21 @@ export default function SalePage() {
     return () => controller.abort();
   }, [selectedSort]);
 
-  // Lọc danh mục, mức giá và phần trăm giảm
+  // Lọc sản phẩm theo danh mục và điều kiện SALE
   const displayedProducts = useMemo(() => {
     let result = products.filter((product) =>
       matchesCategory(product, activeCategory),
     );
 
+    // Sale từ 99k
     if (selectedSort === "under_99k") {
       result = result.filter((product) => {
         const { finalPrice } = getProductPricing(product);
-
         return finalPrice <= 99000;
       });
     }
 
+    // Sale theo phần trăm
     if (selectedSort.startsWith("percent_")) {
       const requiredPercent = Number(selectedSort.replace("percent_", ""));
 
@@ -235,9 +241,79 @@ export default function SalePage() {
     return result;
   }, [products, activeCategory, selectedSort]);
 
+  // Tổng số trang
+  const totalPages = Math.ceil(displayedProducts.length / PAGE_SIZE);
+
+  // Lấy sản phẩm của trang hiện tại
+  const paginatedProducts = useMemo(() => {
+    const startIndex = (currentPage - 1) * PAGE_SIZE;
+    const endIndex = startIndex + PAGE_SIZE;
+
+    return displayedProducts.slice(startIndex, endIndex);
+  }, [displayedProducts, currentPage]);
+
+  // Tạo danh sách số trang
+  const pageNumbers = useMemo(() => {
+    const pages: number[] = [];
+
+    let startPage = Math.max(1, currentPage - 2);
+    let endPage = Math.min(totalPages, currentPage + 2);
+
+    if (currentPage <= 2) {
+      endPage = Math.min(totalPages, 5);
+    }
+
+    if (currentPage >= totalPages - 1) {
+      startPage = Math.max(1, totalPages - 4);
+    }
+
+    for (let page = startPage; page <= endPage; page++) {
+      pages.push(page);
+    }
+
+    return pages;
+  }, [currentPage, totalPages]);
+
+  // Chuyển danh mục
+  const handleCategoryChange = (category: string) => {
+    setActiveCategory(category);
+    setCurrentPage(1);
+  };
+
+  // Chuyển kiểu sắp xếp
+  const handleSortChange = (sort: string) => {
+    setSelectedSort(sort);
+    setCurrentPage(1);
+  };
+
+  // Chuyển trang
+  const handlePageChange = (page: number) => {
+    if (page < 1 || page > totalPages) return;
+
+    setCurrentPage(page);
+
+    const section = document.querySelector(".section-three");
+
+    if (section) {
+      const top = section.getBoundingClientRect().top + window.scrollY - 100;
+
+      window.scrollTo({
+        top,
+        behavior: "smooth",
+      });
+    }
+  };
+
+  // Nhãn sắp xếp hiện tại
   const selectedSortLabel =
     SORT_OPTIONS.find((option) => option.value === selectedSort)?.label ??
     "Giá thấp nhất";
+
+  // Vị trí sản phẩm đang hiển thị
+  const startItem =
+    displayedProducts.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
+
+  const endItem = Math.min(currentPage * PAGE_SIZE, displayedProducts.length);
 
   return (
     <div className="SalePage">
@@ -286,7 +362,7 @@ export default function SalePage() {
                     className={`nav-link ${
                       activeCategory === category.value ? "active" : ""
                     }`}
-                    onClick={() => setActiveCategory(category.value)}
+                    onClick={() => handleCategoryChange(category.value)}
                     role="tab"
                     aria-selected={activeCategory === category.value}
                   >
@@ -322,7 +398,7 @@ export default function SalePage() {
                       className={`dropdown-item ${
                         selectedSort === option.value ? "active" : ""
                       }`}
-                      onClick={() => setSelectedSort(option.value)}
+                      onClick={() => handleSortChange(option.value)}
                     >
                       {option.label}
                     </button>
@@ -341,7 +417,7 @@ export default function SalePage() {
                 <div className="py-5 text-center text-danger">{error}</div>
               ) : displayedProducts.length > 0 ? (
                 <div className="row g-4">
-                  {displayedProducts.map((product) => {
+                  {paginatedProducts.map((product) => {
                     const {
                       originalPrice,
                       finalPrice,
@@ -374,6 +450,75 @@ export default function SalePage() {
                 </div>
               )}
             </div>
+
+            {/* Phân trang */}
+            {!isLoading && !error && displayedProducts.length > 0 && (
+              <div className="sale-pagination">
+                <div className="sale-pagination-info">
+                  Hiển thị {startItem} - {endItem} trong tổng số{" "}
+                  {displayedProducts.length} sản phẩm
+                </div>
+
+                {totalPages > 1 && (
+                  <nav aria-label="Phân trang sản phẩm SALE">
+                    <ul className="pagination justify-content-center">
+                      {/* Trang trước */}
+                      <li
+                        className={`page-item ${
+                          currentPage === 1 ? "disabled" : ""
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          className="page-link"
+                          disabled={currentPage === 1}
+                          onClick={() => handlePageChange(currentPage - 1)}
+                        >
+                          &laquo;
+                        </button>
+                      </li>
+
+                      {/* Số trang */}
+                      {pageNumbers.map((page) => (
+                        <li
+                          key={page}
+                          className={`page-item ${
+                            currentPage === page ? "active" : ""
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            className="page-link"
+                            onClick={() => handlePageChange(page)}
+                            aria-current={
+                              currentPage === page ? "page" : undefined
+                            }
+                          >
+                            {page}
+                          </button>
+                        </li>
+                      ))}
+
+                      {/* Trang sau */}
+                      <li
+                        className={`page-item ${
+                          currentPage === totalPages ? "disabled" : ""
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          className="page-link"
+                          disabled={currentPage === totalPages}
+                          onClick={() => handlePageChange(currentPage + 1)}
+                        >
+                          &raquo;
+                        </button>
+                      </li>
+                    </ul>
+                  </nav>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>

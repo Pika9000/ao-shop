@@ -154,3 +154,188 @@
 .ProductPage .inner-tab-content {
   margin-top: 30px;
 }
+
+/* ==========================
+   PHÂN TRANG SẢN PHẨM
+========================== */
+
+/* Khu vực phân trang */
+.ProductPage .product-pagination {
+  position: relative;
+  display: block;
+  clear: both;
+  width: 100%;
+  height: auto;
+  margin: 40px 0 50px;
+  padding: 0;
+  text-align: center;
+  z-index: 1;
+}
+
+/* Thông tin số lượng sản phẩm */
+.ProductPage .pagination-info {
+  display: block;
+  margin-bottom: 15px;
+  color: #777;
+  font-size: 14px;
+}
+
+/* Danh sách nút phân trang */
+.ProductPage .product-pagination .pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Nút phân trang */
+.ProductPage .product-pagination .page-link {
+  position: relative;
+  min-width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  border-radius: 4px !important;
+  border: 1px solid #ddd;
+  color: #222;
+  background-color: #fff;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.ProductPage .product-pagination .page-link:hover {
+  background-color: #222;
+  border-color: #222;
+  color: #fff;
+}
+
+.ProductPage .product-pagination .page-item.active .page-link {
+  background-color: #222;
+  border-color: #222;
+  color: #fff;
+}
+
+.ProductPage .product-pagination .page-item.disabled .page-link {
+  color: #aaa;
+  background-color: #f5f5f5;
+  cursor: not-allowed;
+}
+
+.pagination-info {
+  margin-bottom: 15px;
+  color: #777;
+  font-size: 14px;
+}
+
+.product-pagination .pagination {
+  gap: 6px;
+  margin-bottom: 0;
+}
+
+.product-pagination .page-link {
+  min-width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px !important;
+  border: 1px solid #ddd;
+  color: #222;
+  background-color: #fff;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.product-pagination .page-link:hover {
+  background-color: #222;
+  border-color: #222;
+  color: #fff;
+}
+
+.product-pagination .page-item.active .page-link {
+  background-color: #222;
+  border-color: #222;
+  color: #fff;
+}
+
+.product-pagination .page-item.disabled .page-link {
+  color: #aaa;
+  background-color: #f5f5f5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 576px) {
+  .product-pagination {
+    margin-top: 25px;
+  }
+
+  .product-pagination .page-link {
+    min-width: 34px;
+    height: 34px;
+    padding: 5px 10px;
+  }
+}
+
+/* ==========================
+   FIX BỐ CỤC DANH SÁCH SẢN PHẨM
+========================== */
+
+/* Container chính */
+.ProductPage .section-three .container-three {
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+}
+
+/* Khu vực nội dung */
+.ProductPage .section-three .container-three > .inner-wrap {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* Khu vực tab sản phẩm */
+.ProductPage .inner-tab-content {
+  display: flow-root;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+}
+
+/* Nội dung tab */
+.ProductPage .inner-tab-content .tab-pane {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* Phân trang luôn nằm dưới danh sách */
+.ProductPage .product-pagination {
+  clear: both;
+  margin-top: 40px;
+  padding-top: 5px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .ProductPage .section-three .container-three {
+    margin: 20px 20px 40px;
+  }
+
+  .ProductPage .inner-tabs {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .ProductPage .product-pagination {
+    margin-top: 25px;
+  }
+}

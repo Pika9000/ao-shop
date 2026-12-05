@@ -30,7 +30,6 @@ interface ProductApiResponse {
   message?: string;
 }
 
-// Danh mục sản phẩm
 const CATEGORIES = [
   { label: "TẤT CẢ", value: "" },
   { label: "ÁO POLO", value: "ao-polo" },
@@ -40,7 +39,6 @@ const CATEGORIES = [
   { label: "ÁO THUN", value: "ao-thun" },
 ];
 
-// Các lựa chọn sắp xếp
 const SORT_OPTIONS = [
   { label: "Mới nhất", value: "newest" },
   { label: "Giá thấp đến cao", value: "price_asc" },
@@ -48,20 +46,16 @@ const SORT_OPTIONS = [
 ];
 
 export default function ProductPage() {
-  // Danh mục đang chọn
   const [selectedCategory, setSelectedCategory] = useState("");
-
-  // Sắp xếp đang chọn
   const [selectedSort, setSelectedSort] = useState("newest");
 
-  // Danh sách sản phẩm
   const [products, setProducts] = useState<ProductCardData[]>([]);
-
-  // Trạng thái tải dữ liệu
   const [loading, setLoading] = useState(true);
-
-  // Thông báo lỗi
   const [error, setError] = useState("");
+
+  // Trạng thái phân trang
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pagination, setPagination] = useState<Pagination | null>(null);
 
   // Lấy sản phẩm từ API
   useEffect(() => {
@@ -73,12 +67,11 @@ export default function ProductPage() {
         setError("");
 
         const params = new URLSearchParams({
-          page: "1",
+          page: String(currentPage),
           limit: "12",
           sortBy: selectedSort,
         });
 
-        // Nếu không chọn TẤT CẢ thì gửi danh mục lên API
         if (selectedCategory) {
           params.set("categorySlug", selectedCategory);
         }
@@ -96,7 +89,6 @@ export default function ProductPage() {
           );
         }
 
-        // Chuyển dữ liệu API thành ProductCardData
         const formattedProducts: ProductCardData[] = result.data.map(
           (product) => ({
             id: product.id,
@@ -107,6 +99,7 @@ export default function ProductPage() {
         );
 
         setProducts(formattedProducts);
+        setPagination(result.pagination);
       } catch (err) {
         if (err instanceof Error && err.name === "AbortError") {
           return;
@@ -129,7 +122,64 @@ export default function ProductPage() {
     return () => {
       controller.abort();
     };
-  }, [selectedCategory, selectedSort]);
+  }, [selectedCategory, selectedSort, currentPage]);
+
+  // Chuyển danh mục và quay về trang 1
+  const handleCategoryChange = (category: string) => {
+    setSelectedCategory(category);
+    setCurrentPage(1);
+  };
+
+  // Chuyển kiểu sắp xếp và quay về trang 1
+  const handleSortChange = (sort: string) => {
+    setSelectedSort(sort);
+    setCurrentPage(1);
+  };
+
+  // Chuyển trang
+  const handlePageChange = (page: number) => {
+    if (!pagination) return;
+
+    if (page < 1 || page > pagination.totalPages) return;
+
+    setCurrentPage(page);
+
+    const section = document.querySelector(".section-three");
+
+    if (section) {
+      const top = section.getBoundingClientRect().top + window.scrollY - 100;
+
+      window.scrollTo({
+        top,
+        behavior: "smooth",
+      });
+    }
+  };
+
+  // Tạo danh sách số trang
+  const getPageNumbers = () => {
+    if (!pagination) return [];
+
+    const totalPages = pagination.totalPages;
+    const pages: number[] = [];
+
+    let startPage = Math.max(1, currentPage - 2);
+    let endPage = Math.min(totalPages, currentPage + 2);
+
+    if (currentPage <= 2) {
+      endPage = Math.min(totalPages, 5);
+    }
+
+    if (currentPage >= totalPages - 1) {
+      startPage = Math.max(1, totalPages - 4);
+    }
+
+    for (let i = startPage; i <= endPage; i++) {
+      pages.push(i);
+    }
+
+    return pages;
+  };
 
   return (
     <div className="ProductPage">
@@ -174,7 +224,7 @@ export default function ProductPage() {
                     className={`nav-link ${
                       selectedCategory === category.value ? "active" : ""
                     }`}
-                    onClick={() => setSelectedCategory(category.value)}
+                    onClick={() => handleCategoryChange(category.value)}
                   >
                     {category.label}
                   </button>
@@ -214,7 +264,7 @@ export default function ProductPage() {
                       className={`dropdown-item ${
                         selectedSort === option.value ? "active" : ""
                       }`}
-                      onClick={() => setSelectedSort(option.value)}
+                      onClick={() => handleSortChange(option.value)}
                     >
                       {option.label}
                     </button>
@@ -243,12 +293,84 @@ export default function ProductPage() {
                           )?.label || "SẢN PHẨM"
                         : "TẤT CẢ SẢN PHẨM"
                     }
-                    subtitle="Khám phá các sản phẩm của LUMEN"
+                    subtitle="Khám phá các sản phẩm của Q&N Store"
                     products={products}
                   />
                 )}
               </div>
             </div>
+
+            {/* Phân trang */}
+            {!loading && !error && pagination && pagination.totalPages > 1 && (
+              <div className="product-pagination">
+                <div className="pagination-info">
+                  Hiển thị{" "}
+                  {pagination.total === 0
+                    ? 0
+                    : (currentPage - 1) * pagination.limit + 1}
+                  {" - "}
+                  {Math.min(
+                    currentPage * pagination.limit,
+                    pagination.total,
+                  )}{" "}
+                  trong tổng số {pagination.total} sản phẩm
+                </div>
+
+                <nav aria-label="Phân trang sản phẩm">
+                  <ul className="pagination justify-content-center">
+                    {/* Trang trước */}
+                    <li
+                      className={`page-item ${
+                        !pagination.hasPreviousPage ? "disabled" : ""
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        className="page-link"
+                        disabled={!pagination.hasPreviousPage}
+                        onClick={() => handlePageChange(currentPage - 1)}
+                      >
+                        &laquo;
+                      </button>
+                    </li>
+
+                    {/* Các số trang */}
+                    {getPageNumbers().map((page) => (
+                      <li
+                        className={`page-item ${
+                          currentPage === page ? "active" : ""
+                        }`}
+                        key={page}
+                      >
+                        <button
+                          type="button"
+                          className="page-link"
+                          onClick={() => handlePageChange(page)}
+                        >
+                          {page}
+                        </button>
+                      </li>
+                    ))}
+
+                    {/* Trang sau */}
+                    <li
+                      className={`page-item ${
+                        !pagination.hasNextPage ? "disabled" : ""
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        className="page-link"
+                        disabled={!pagination.hasNextPage}
+                        onClick={() => handlePageChange(currentPage + 1)}
+                      >
+                        &raquo;
+                      </button>
+                    </li>
+                  </ul>
+                </nav>
+              </div>
+            )}
           </div>
         </div>
       </div>

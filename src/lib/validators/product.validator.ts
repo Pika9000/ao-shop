@@ -48,7 +48,9 @@ export const productQuerySchema = z
 
     maxPrice: optionalNumber.pipe(z.number().finite().min(0).optional()),
 
-    sortBy: z.enum(["newest", "price_asc", "price_desc"]).default("newest"),
+    sortBy: z
+      .enum(["newest", "price_asc", "price_desc", "best_selling"])
+      .default("newest"),
 
     inStock: z.preprocess((value) => {
       if (value === "true") return true;
