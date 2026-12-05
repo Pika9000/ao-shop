@@ -346,6 +346,43 @@ export async function createOrder(userId: string, input: CreateOrderInput) {
         },
       });
 
+      // Chỉ cập nhật giỏ hàng khi đặt hàng từ giỏ hàng.
+      // Mua ngay không được làm thay đổi giỏ hàng hiện tại.
+      if (input.source !== "BUY_NOW") {
+        const cart = await tx.cart.findUnique({
+          where: { userId },
+          select: { id: true },
+        });
+
+        if (cart) {
+          for (const [variantId, orderedQuantity] of quantities) {
+            const cartItem = await tx.cartItem.findFirst({
+              where: {
+                cartId: cart.id,
+                variantId,
+              },
+            });
+
+            if (!cartItem) continue;
+
+            const remainingQuantity = cartItem.quantity - orderedQuantity;
+
+            if (remainingQuantity <= 0) {
+              await tx.cartItem.delete({
+                where: { id: cartItem.id },
+              });
+            } else {
+              await tx.cartItem.update({
+                where: { id: cartItem.id },
+                data: {
+                  quantity: remainingQuantity,
+                },
+              });
+            }
+          }
+        }
+      }
+
       return order;
     },
     {

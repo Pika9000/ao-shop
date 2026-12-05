@@ -13,8 +13,11 @@ export default function RootLayout({
 }) {
   return (
     <div className="main-layout">
-      <Nav />
-      {children}
+      <div className="sticky-nav">
+        <Nav />
+      </div>
+
+      <main>{children}</main>
     </div>
   );
 }

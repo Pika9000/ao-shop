@@ -159,6 +159,7 @@ export async function getProducts(options: Partial<ProductListOptions> = {}) {
     limit = 10,
     search,
     categoryId,
+    categorySlug,
     size,
     color,
     minPrice,
@@ -204,6 +205,16 @@ export async function getProducts(options: Partial<ProductListOptions> = {}) {
       : {}),
 
     ...(categoryId ? { categoryId } : {}),
+
+    ...(categorySlug
+      ? {
+          category: {
+            is: {
+              slug: categorySlug,
+            },
+          },
+        }
+      : {}),
 
     ...(Object.keys(priceFilter).length > 0 ? { price: priceFilter } : {}),
 

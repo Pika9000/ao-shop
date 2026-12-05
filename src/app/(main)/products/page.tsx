@@ -6,7 +6,6 @@ import "./product.css";
 import ProductSection from "@/components/ProductSection";
 import type { ProductCardData } from "@/components/ProductCard";
 
-// Kiểu dữ liệu sản phẩm nhận từ API
 interface ProductApiItem {
   id: string;
   name: string;
@@ -15,7 +14,6 @@ interface ProductApiItem {
   description?: string | null;
 }
 
-// Kiểu dữ liệu phân trang
 interface Pagination {
   page: number;
   limit: number;
@@ -25,7 +23,6 @@ interface Pagination {
   hasPreviousPage: boolean;
 }
 
-// Kiểu phản hồi API
 interface ProductApiResponse {
   success: boolean;
   data: ProductApiItem[];
@@ -33,7 +30,17 @@ interface ProductApiResponse {
   message?: string;
 }
 
-// Các lựa chọn sắp xếp được backend hỗ trợ
+// Danh mục sản phẩm
+const CATEGORIES = [
+  { label: "TẤT CẢ", value: "" },
+  { label: "ÁO POLO", value: "ao-polo" },
+  { label: "ÁO KHOÁC", value: "ao-khoac" },
+  { label: "ÁO SƠ MI", value: "ao-so-mi" },
+  { label: "ÁO PHÔNG", value: "ao-phong" },
+  { label: "ÁO THUN", value: "ao-thun" },
+];
+
+// Các lựa chọn sắp xếp
 const SORT_OPTIONS = [
   { label: "Mới nhất", value: "newest" },
   { label: "Giá thấp đến cao", value: "price_asc" },
@@ -41,9 +48,13 @@ const SORT_OPTIONS = [
 ];
 
 export default function ProductPage() {
+  // Danh mục đang chọn
+  const [selectedCategory, setSelectedCategory] = useState("");
+
+  // Sắp xếp đang chọn
   const [selectedSort, setSelectedSort] = useState("newest");
 
-  // Danh sách sản phẩm lấy từ database
+  // Danh sách sản phẩm
   const [products, setProducts] = useState<ProductCardData[]>([]);
 
   // Trạng thái tải dữ liệu
@@ -67,6 +78,11 @@ export default function ProductPage() {
           sortBy: selectedSort,
         });
 
+        // Nếu không chọn TẤT CẢ thì gửi danh mục lên API
+        if (selectedCategory) {
+          params.set("categorySlug", selectedCategory);
+        }
+
         const response = await fetch(`/api/products?${params.toString()}`, {
           method: "GET",
           signal: controller.signal,
@@ -80,7 +96,7 @@ export default function ProductPage() {
           );
         }
 
-        // Chuyển dữ liệu API thành kiểu ProductCardData
+        // Chuyển dữ liệu API thành ProductCardData
         const formattedProducts: ProductCardData[] = result.data.map(
           (product) => ({
             id: product.id,
@@ -113,7 +129,7 @@ export default function ProductPage() {
     return () => {
       controller.abort();
     };
-  }, [selectedSort]);
+  }, [selectedCategory, selectedSort]);
 
   return (
     <div className="ProductPage">
@@ -151,41 +167,19 @@ export default function ProductPage() {
           <div className="inner-wrap">
             {/* Thanh tab danh mục */}
             <ul className="nav nav-underline inner-tabs">
-              <li className="nav-item">
-                <button type="button" className="nav-link active">
-                  TẤT CẢ
-                </button>
-              </li>
-
-              <li className="nav-item">
-                <button type="button" className="nav-link">
-                  ÁO POLO
-                </button>
-              </li>
-
-              <li className="nav-item">
-                <button type="button" className="nav-link">
-                  ÁO KHOÁC
-                </button>
-              </li>
-
-              <li className="nav-item">
-                <button type="button" className="nav-link">
-                  ÁO SƠ MI
-                </button>
-              </li>
-
-              <li className="nav-item">
-                <button type="button" className="nav-link">
-                  ÁO PHÔNG
-                </button>
-              </li>
-
-              <li className="nav-item">
-                <button type="button" className="nav-link">
-                  ÁO THUN
-                </button>
-              </li>
+              {CATEGORIES.map((category) => (
+                <li className="nav-item" key={category.value || "all"}>
+                  <button
+                    type="button"
+                    className={`nav-link ${
+                      selectedCategory === category.value ? "active" : ""
+                    }`}
+                    onClick={() => setSelectedCategory(category.value)}
+                  >
+                    {category.label}
+                  </button>
+                </li>
+              ))}
             </ul>
 
             {/* Bộ lọc sắp xếp */}
@@ -236,9 +230,19 @@ export default function ProductPage() {
                   <div className="text-center py-5">Đang tải sản phẩm...</div>
                 ) : error ? (
                   <div className="text-center py-5 text-danger">{error}</div>
+                ) : products.length === 0 ? (
+                  <div className="text-center py-5">
+                    Không tìm thấy sản phẩm trong danh mục này.
+                  </div>
                 ) : (
                   <ProductSection
-                    title="TẤT CẢ SẢN PHẨM"
+                    title={
+                      selectedCategory
+                        ? CATEGORIES.find(
+                            (category) => category.value === selectedCategory,
+                          )?.label || "SẢN PHẨM"
+                        : "TẤT CẢ SẢN PHẨM"
+                    }
                     subtitle="Khám phá các sản phẩm của LUMEN"
                     products={products}
                   />

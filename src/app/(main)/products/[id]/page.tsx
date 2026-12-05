@@ -224,6 +224,7 @@ export default function ProductsPage() {
   };
 
   // 11. Thêm sản phẩm vào giỏ hàng
+  // Thêm sản phẩm vào giỏ hàng hoặc mua ngay
   const handleAddToCart = async (buyNow = false) => {
     if (!product) return;
 
@@ -242,14 +243,24 @@ export default function ProductsPage() {
       return;
     }
 
+    // MUA NGAY: Không thêm sản phẩm vào giỏ hàng
+    if (buyNow) {
+      const params = new URLSearchParams({
+        mode: "direct",
+        productId: product.id,
+        variantId: selectedVariant.id,
+        quantity: String(quantity),
+      });
+
+      router.push(`/buy-now?${params.toString()}`);
+      return;
+    }
+
+    // THÊM VÀO GIỎ
     try {
       setAdding(true);
 
       const success = await addToCart(selectedVariant.id, quantity);
-
-      if (success && buyNow) {
-        router.push("/cart");
-      }
     } finally {
       setAdding(false);
     }

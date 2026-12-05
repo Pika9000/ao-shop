@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import "./buy-now.css";
 
 type CartItem = {
@@ -67,6 +68,25 @@ type AppliedVoucher = {
   finalTotal: number;
 };
 
+type ProductVariantResponse = {
+  id: string;
+  size: string;
+  color: string;
+  stockQuantity: number;
+  price: number | string | null;
+};
+
+type ProductResponse = {
+  id: string;
+  name: string;
+  price: number | string;
+  imageUrl: string | null;
+  salePercent: number | string | null;
+  saleStartAt: string | null;
+  saleEndAt: string | null;
+  variants: ProductVariantResponse[];
+};
+
 const formatCurrency = (amount: number) =>
   Number(amount || 0).toLocaleString("vi-VN") + "₫";
 
@@ -76,13 +96,26 @@ const formatAddress = (address: Address) =>
     .join(", ");
 
 export default function BuyNowPage() {
+  const searchParams = useSearchParams();
+
+  // Kiểm tra nguồn thanh toán.
+  const isDirectCheckout = searchParams.get("mode") === "direct";
+
+  // Thông tin sản phẩm khi mua ngay.
+  const productId = searchParams.get("productId") ?? "";
+  const variantId = searchParams.get("variantId") ?? "";
+  const directQuantity = Number(searchParams.get("quantity") ?? "1");
+
+  // Dữ liệu thanh toán.
   const [cart, setCart] = useState<CartData | null>(null);
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState("");
 
+  // Trạng thái tải trang.
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState("");
 
+  // Voucher.
   const [vouchers, setVouchers] = useState<Voucher[]>([]);
   const [loadingVouchers, setLoadingVouchers] = useState(false);
   const [voucherError, setVoucherError] = useState("");
@@ -91,23 +124,34 @@ export default function BuyNowPage() {
   );
   const [applyingCode, setApplyingCode] = useState("");
 
+  // Phương thức thanh toán.
   const [paymentMethod, setPaymentMethod] = useState<"COD" | "MOMO">("COD");
 
+  // Trạng thái đặt hàng.
   const [submittingOrder, setSubmittingOrder] = useState(false);
   const [orderError, setOrderError] = useState("");
   const [orderSuccess, setOrderSuccess] = useState("");
 
-  // Phí vận chuyển hiện tại trong order.service.ts là 0.
+  // Phí vận chuyển hiện tại.
   const shippingFee = 0;
 
-  // Lấy giỏ hàng và địa chỉ thật từ API.
+  // =====================================================
+  // 1. LẤY DỮ LIỆU THANH TOÁN
+  // =====================================================
+
   const fetchCheckoutData = useCallback(async () => {
     try {
       setLoading(true);
       setPageError("");
 
-      const [cartResponse, addressResponse] = await Promise.all([
-        fetch("/api/cart", {
+      // Mua ngay: lấy thông tin sản phẩm.
+      // Giỏ hàng: lấy thông tin giỏ hàng.
+      const checkoutUrl = isDirectCheckout
+        ? `/api/products/${encodeURIComponent(productId)}`
+        : "/api/cart";
+
+      const [checkoutResponse, addressResponse] = await Promise.all([
+        fetch(checkoutUrl, {
           method: "GET",
           cache: "no-store",
         }),
@@ -117,11 +161,13 @@ export default function BuyNowPage() {
         }),
       ]);
 
-      const cartResult = await cartResponse.json();
+      const checkoutResult = await checkoutResponse.json();
       const addressResult = await addressResponse.json();
 
-      if (!cartResponse.ok || !cartResult.success) {
-        throw new Error(cartResult.message || "Không thể tải giỏ hàng.");
+      if (!checkoutResponse.ok || !checkoutResult.success) {
+        throw new Error(
+          checkoutResult.message || "Không thể tải thông tin thanh toán.",
+        );
       }
 
       if (!addressResponse.ok || !addressResult.success) {
@@ -130,10 +176,9 @@ export default function BuyNowPage() {
         );
       }
 
-      const cartData: CartData = cartResult.data;
-      const addressData: Address[] = addressResult.data;
+      // Lưu danh sách địa chỉ.
+      const addressData: Address[] = addressResult.data ?? [];
 
-      setCart(cartData);
       setAddresses(addressData);
 
       const defaultAddress = addressData.find((address) => address.isDefault);
@@ -141,6 +186,171 @@ export default function BuyNowPage() {
       const initialAddress = defaultAddress ?? addressData[0];
 
       setSelectedAddressId(initialAddress?.id ?? "");
+
+      // =================================================
+      // TRƯỜNG HỢP 1: MUA NGAY
+      // =================================================
+
+      if (isDirectCheckout) {
+        if (!productId || !variantId) {
+          throw new Error("Thông tin sản phẩm mua ngay không hợp lệ.");
+        }
+
+        if (
+          !Number.isInteger(directQuantity) ||
+          directQuantity < 1 ||
+          directQuantity > 100
+        ) {
+          throw new Error("Số lượng sản phẩm không hợp lệ.");
+        }
+
+        const product: ProductResponse = checkoutResult.data;
+
+        if (!product || !Array.isArray(product.variants)) {
+          throw new Error("Dữ liệu sản phẩm không hợp lệ.");
+        }
+
+        // Tìm đúng biến thể được chọn.
+        const selectedVariant = product.variants.find(
+          (variant) => variant.id === variantId,
+        );
+
+        if (!selectedVariant) {
+          throw new Error("Không tìm thấy biến thể sản phẩm đã chọn.");
+        }
+
+        const stockQuantity = Number(selectedVariant.stockQuantity);
+
+        if (!Number.isFinite(stockQuantity) || stockQuantity < 0) {
+          throw new Error("Thông tin tồn kho sản phẩm không hợp lệ.");
+        }
+
+        // Giá gốc của biến thể.
+        const originalPrice = Number(selectedVariant.price ?? product.price);
+
+        if (!Number.isFinite(originalPrice) || originalPrice < 0) {
+          throw new Error("Giá sản phẩm không hợp lệ.");
+        }
+
+        // Kiểm tra thời gian khuyến mãi.
+        const salePercent = Number(product.salePercent ?? 0);
+        const now = new Date();
+
+        const saleStart = product.saleStartAt
+          ? new Date(product.saleStartAt)
+          : null;
+
+        const saleEnd = product.saleEndAt ? new Date(product.saleEndAt) : null;
+
+        const isSale =
+          salePercent > 0 &&
+          salePercent <= 100 &&
+          (!saleStart || now >= saleStart) &&
+          (!saleEnd || now <= saleEnd);
+
+        // Giá sau khi giảm.
+        const currentPrice = isSale
+          ? Math.round(originalPrice * (1 - salePercent / 100))
+          : originalPrice;
+
+        const lineTotal = currentPrice * directQuantity;
+        const originalLineTotal = originalPrice * directQuantity;
+        const discountAmount = originalLineTotal - lineTotal;
+
+        // Tạo sản phẩm thanh toán tạm thời.
+        // Không gọi API thêm vào giỏ hàng.
+        // Không ghi dữ liệu vào database.
+        const directItem: CartItem = {
+          id: `direct-${selectedVariant.id}`,
+          variantId: selectedVariant.id,
+          quantity: directQuantity,
+
+          unitPrice: currentPrice,
+          lineTotal,
+
+          originalUnitPrice: originalPrice,
+          originalLineTotal,
+
+          discountAmount,
+          discountPercent: isSale ? salePercent : 0,
+          isSale,
+
+          stockQuantity,
+          isOutOfStock: stockQuantity < directQuantity,
+
+          product: {
+            id: product.id,
+            name: product.name,
+            imageUrl: product.imageUrl,
+          },
+
+          variant: {
+            size: selectedVariant.size ?? null,
+            color: selectedVariant.color ?? null,
+          },
+        };
+
+        const directCart: CartData = {
+          id: "direct-checkout",
+          items: [directItem],
+          totalItems: directQuantity,
+          subtotal: lineTotal,
+          originalSubtotal: originalLineTotal,
+          totalSavings: discountAmount,
+        };
+
+        setCart(directCart);
+        return;
+      }
+
+      // =================================================
+      // TRƯỜNG HỢP 2: THANH TOÁN TỪ GIỎ HÀNG
+      // =================================================
+
+      const cartData: CartData = checkoutResult.data;
+
+      if (!cartData || !Array.isArray(cartData.items)) {
+        throw new Error("Dữ liệu giỏ hàng không hợp lệ.");
+      }
+
+      // Lấy danh sách ID sản phẩm được chọn từ URL.
+      const selectedIdsParam = searchParams.get("items");
+
+      let selectedItems = cartData.items;
+
+      if (selectedIdsParam !== null) {
+        const selectedIds = selectedIdsParam.split(",").filter(Boolean);
+
+        selectedItems = cartData.items.filter((item) =>
+          selectedIds.includes(item.id),
+        );
+      }
+
+      const selectedSubtotal = selectedItems.reduce(
+        (total, item) => total + Number(item.lineTotal),
+        0,
+      );
+
+      const selectedOriginalSubtotal = selectedItems.reduce(
+        (total, item) => total + Number(item.originalLineTotal),
+        0,
+      );
+
+      const selectedTotalItems = selectedItems.reduce(
+        (total, item) => total + item.quantity,
+        0,
+      );
+
+      const filteredCart: CartData = {
+        ...cartData,
+        items: selectedItems,
+        totalItems: selectedTotalItems,
+        subtotal: selectedSubtotal,
+        originalSubtotal: selectedOriginalSubtotal,
+        totalSavings: selectedOriginalSubtotal - selectedSubtotal,
+      };
+
+      setCart(filteredCart);
     } catch (error) {
       setPageError(
         error instanceof Error
@@ -150,32 +360,35 @@ export default function BuyNowPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isDirectCheckout, productId, variantId, directQuantity, searchParams]);
 
   useEffect(() => {
     fetchCheckoutData();
   }, [fetchCheckoutData]);
 
-  // Giá trị hàng hóa sau khi áp dụng ưu đãi sản phẩm.
+  // =====================================================
+  // 2. TÍNH TOÁN TỔNG TIỀN
+  // =====================================================
+
   const orderTotal = Number(cart?.subtotal ?? 0);
 
-  // Giảm giá sản phẩm.
   const productDiscount = Math.max(
     0,
     Number(cart?.originalSubtotal ?? 0) - orderTotal,
   );
 
-  // Giảm giá voucher.
   const voucherDiscount = appliedVoucher?.discountAmount ?? 0;
 
-  // Tổng thanh toán hiển thị.
   const totalPayment = Math.max(0, orderTotal + shippingFee - voucherDiscount);
 
   const selectedAddress = addresses.find(
     (address) => address.id === selectedAddressId,
   );
 
-  // Lấy danh sách voucher.
+  // =====================================================
+  // 3. LẤY DANH SÁCH VOUCHER
+  // =====================================================
+
   const fetchVouchers = async () => {
     if (!cart) return;
 
@@ -209,7 +422,10 @@ export default function BuyNowPage() {
     }
   };
 
-  // Áp dụng voucher.
+  // =====================================================
+  // 4. ÁP DỤNG VOUCHER
+  // =====================================================
+
   const handleApplyVoucher = async (code: string) => {
     try {
       setApplyingCode(code);
@@ -239,16 +455,13 @@ export default function BuyNowPage() {
         finalTotal: Number(data.finalTotal),
       });
 
-      if (typeof window !== "undefined") {
-        const bootstrap = await import("bootstrap");
+      // Đóng modal voucher.
+      const bootstrap = await import("bootstrap");
 
-        const modalElement = document.getElementById("selectVoucherModal");
+      const modalElement = document.getElementById("selectVoucherModal");
 
-        if (modalElement) {
-          const modalInstance = bootstrap.Modal.getInstance(modalElement);
-
-          modalInstance?.hide();
-        }
+      if (modalElement) {
+        bootstrap.Modal.getInstance(modalElement)?.hide();
       }
     } catch (error) {
       setVoucherError(
@@ -261,31 +474,43 @@ export default function BuyNowPage() {
     }
   };
 
-  // Bỏ voucher.
+  // =====================================================
+  // 5. BỎ VOUCHER
+  // =====================================================
+
   const handleRemoveVoucher = () => {
     setAppliedVoucher(null);
     setVoucherError("");
   };
 
-  // Chọn địa chỉ nhận hàng.
-  const handleSelectAddress = (addressId: string) => {
+  // =====================================================
+  // 6. CHỌN ĐỊA CHỈ NHẬN HÀNG
+  // =====================================================
+
+  const handleSelectAddress = async (addressId: string) => {
     setSelectedAddressId(addressId);
 
     const modalElement = document.getElementById("addressModal");
 
     if (modalElement) {
-      Modal.getInstance(modalElement)?.hide();
+      const bootstrap = await import("bootstrap");
+
+      bootstrap.Modal.getInstance(modalElement)?.hide();
     }
   };
 
-  // Tạo đơn hàng.
+  // =====================================================
+  // 7. TẠO ĐƠN HÀNG
+  // =====================================================
+
   const handleCreateOrder = async () => {
+    if (submittingOrder || orderSuccess) return;
+
     try {
       setOrderError("");
-      setOrderSuccess("");
 
       if (!cart || cart.items.length === 0) {
-        setOrderError("Giỏ hàng của bạn hiện đang trống.");
+        setOrderError("Không có sản phẩm để thanh toán.");
         return;
       }
 
@@ -294,6 +519,7 @@ export default function BuyNowPage() {
         return;
       }
 
+      // Kiểm tra tồn kho ở giao diện.
       const outOfStockItem = cart.items.find(
         (item) => item.isOutOfStock || item.quantity > item.stockQuantity,
       );
@@ -313,10 +539,14 @@ export default function BuyNowPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
+          // Phân biệt nguồn tạo đơn.
+          source: isDirectCheckout ? "BUY_NOW" : "CART",
+
           items: cart.items.map((item) => ({
             variantId: item.variantId,
             quantity: item.quantity,
           })),
+
           addressId: selectedAddressId,
           voucherCode: appliedVoucher?.code,
           paymentMethod,
@@ -331,9 +561,13 @@ export default function BuyNowPage() {
 
       setOrderSuccess(data.message || "Đặt hàng thành công!");
 
-      // Tải lại giỏ hàng sau khi đặt hàng thành công.
       setAppliedVoucher(null);
-      await fetchCheckoutData();
+
+      // Chỉ tải lại dữ liệu nếu thanh toán từ giỏ hàng.
+      // Mua ngay không cần tải lại giỏ hàng.
+      if (!isDirectCheckout) {
+        await fetchCheckoutData();
+      }
     } catch (error) {
       setOrderError(
         error instanceof Error
@@ -345,7 +579,10 @@ export default function BuyNowPage() {
     }
   };
 
-  // Trạng thái tải dữ liệu.
+  // =====================================================
+  // 8. TRẠNG THÁI TẢI DỮ LIỆU
+  // =====================================================
+
   if (loading) {
     return (
       <div className="BuyNowPage">
@@ -358,7 +595,7 @@ export default function BuyNowPage() {
     );
   }
 
-  // Lỗi khi tải dữ liệu.
+  // Lỗi tải dữ liệu.
   if (pageError) {
     return (
       <div className="BuyNowPage">
@@ -378,6 +615,31 @@ export default function BuyNowPage() {
       </div>
     );
   }
+
+  // Đảm bảo cart đã có dữ liệu trước khi render.
+  if (!cart) {
+    return (
+      <div className="BuyNowPage">
+        <div className="container-one">
+          <div className="inner-wrap">
+            <p>Không có dữ liệu thanh toán.</p>
+
+            <button
+              type="button"
+              className="btn btn-dark"
+              onClick={fetchCheckoutData}
+            >
+              Thử lại
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // =====================================================
+  // 9. GIAO DIỆN THANH TOÁN
+  // =====================================================
 
   return (
     <div className="BuyNowPage">
@@ -426,6 +688,7 @@ export default function BuyNowPage() {
               ) : (
                 <div className="inner-info">
                   <p>Bạn chưa có địa chỉ nhận hàng.</p>
+
                   <a href="/tai-khoan/dia-chi">Thêm địa chỉ trong tài khoản</a>
                 </div>
               )}
@@ -434,7 +697,7 @@ export default function BuyNowPage() {
         </div>
       </div>
 
-      {/* Modal chọn địa chỉ đã lưu */}
+      {/* Modal chọn địa chỉ */}
       <div
         className="modal fade"
         id="addressModal"
@@ -504,15 +767,19 @@ export default function BuyNowPage() {
         </div>
       </div>
 
-      {/* Danh sách sản phẩm từ giỏ hàng */}
+      {/* Danh sách sản phẩm */}
       <div className="section-three">
         <div className="container-three">
           <div className="inner-wrap">
             <div className="inner-product-header">
               <div className="inner-col-product">Sản phẩm</div>
+
               <div className="inner-col-variant"></div>
+
               <div className="inner-col-price">Đơn giá</div>
+
               <div className="inner-col-quantity">Số lượng</div>
+
               <div className="inner-col-total">Thành tiền</div>
             </div>
 
@@ -628,6 +895,7 @@ export default function BuyNowPage() {
 
                     <div>
                       <strong>{appliedVoucher.code}</strong>
+
                       <span>
                         Giảm {formatCurrency(appliedVoucher.discountAmount)}
                       </span>
@@ -718,11 +986,16 @@ export default function BuyNowPage() {
                 disabled={
                   submittingOrder ||
                   !selectedAddressId ||
-                  cart.items.length === 0
+                  cart.items.length === 0 ||
+                  !!orderSuccess
                 }
                 onClick={handleCreateOrder}
               >
-                {submittingOrder ? "Đang xử lý..." : "Đặt hàng"}
+                {submittingOrder
+                  ? "Đang xử lý..."
+                  : orderSuccess
+                    ? "Đã đặt hàng"
+                    : "Đặt hàng"}
               </button>
             </div>
           </div>
@@ -752,6 +1025,7 @@ export default function BuyNowPage() {
             <div className="modal-body">
               <div className="inner-voucher-order-total">
                 <span>Giá trị đơn hàng:</span>
+
                 <strong>{formatCurrency(orderTotal)}</strong>
               </div>
 

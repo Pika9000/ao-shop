@@ -39,6 +39,9 @@ const shippingAddressSchema = z.object({
 // Tạo đơn hàng
 export const createOrderSchema = z
   .object({
+    // Phân biệt đặt hàng từ giỏ hàng hay mua ngay
+    source: z.enum(["CART", "BUY_NOW"]).default("CART"),
+
     addressId: z.string().trim().min(1, "ID địa chỉ không hợp lệ.").optional(),
 
     shippingAddress: shippingAddressSchema.optional(),
