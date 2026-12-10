@@ -38,6 +38,8 @@ export const productQuerySchema = z
 
     categoryId: z.string().trim().min(1).optional(),
 
+    categorySlug: z.string().trim().min(1).optional(),
+
     size: z.string().trim().min(1).optional(),
 
     color: z.string().trim().min(1).optional(),
@@ -46,7 +48,9 @@ export const productQuerySchema = z
 
     maxPrice: optionalNumber.pipe(z.number().finite().min(0).optional()),
 
-    sortBy: z.enum(["newest", "price_asc", "price_desc"]).default("newest"),
+    sortBy: z
+      .enum(["newest", "price_asc", "price_desc", "best_selling"])
+      .default("newest"),
 
     inStock: z.preprocess((value) => {
       if (value === "true") return true;
@@ -69,4 +73,24 @@ export const productIdSchema = z.object({
   id: z.string().trim().min(1, "ID sản phẩm không hợp lệ."),
 });
 
+// Kiểm tra điều kiện lọc sản phẩm SALE
+export const saleProductQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+
+  limit: z.coerce.number().int().min(1).max(100).default(12),
+
+  categoryId: z.string().trim().min(1).optional(),
+
+  sortBy: z
+    .enum([
+      "newest",
+      "price_asc",
+      "price_desc",
+      "discount_desc",
+      "discount_percent_desc",
+    ])
+    .default("newest"),
+});
+
 export type ProductListOptions = z.infer<typeof productQuerySchema>;
+export type SaleProductListOptions = z.infer<typeof saleProductQuerySchema>;

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { upsertVoucherSchema } from "@/lib/validators/voucher.validator";
+import { requireAdmin } from "@/lib/admin-auth";
 import { ZodError } from "zod";
 import { Prisma } from "@prisma/client";
 
@@ -10,6 +11,9 @@ type RouteContext = {
 
 // GET: Lấy chi tiết 1 voucher theo ID (dùng khi mở form sửa ở trang Admin)
 export async function GET(_request: NextRequest, context: RouteContext) {
+  const authError = await requireAdmin();
+  if (authError) return authError;
+
   try {
     const { id } = await context.params;
 
@@ -45,6 +49,9 @@ export async function GET(_request: NextRequest, context: RouteContext) {
 
 // PATCH: Cập nhật thông tin voucher theo ID
 export async function PATCH(request: NextRequest, context: RouteContext) {
+  const authError = await requireAdmin();
+  if (authError) return authError;
+
   try {
     const { id } = await context.params;
     const body = await request.json();
@@ -130,6 +137,9 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
 // DELETE: Xóa voucher theo ID
 export async function DELETE(_request: NextRequest, context: RouteContext) {
+  const authError = await requireAdmin();
+  if (authError) return authError;
+
   try {
     const { id } = await context.params;
 

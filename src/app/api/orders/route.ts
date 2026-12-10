@@ -1,23 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  createOrder,
-  getMyOrders,
-  getUserIdFromToken,
-  OrderError,
-} from "@/services/order.service";
 import { ZodError } from "zod";
+import { createOrder, getMyOrders, OrderError } from "@/services/order.service";
 import {
   createOrderSchema,
   orderListQuerySchema,
 } from "@/lib/validators/order.validator";
+import { getAuthUserId } from "@/lib/get-auth-user";
 
+// POST: Tạo đơn hàng
 export async function POST(request: NextRequest) {
   try {
-    const token = request.cookies.get("auth_token")?.value;
-    const userId = await getUserIdFromToken(token);
+    const userId = await getAuthUserId();
+
+    if (!userId) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Vui lòng đăng nhập để đặt hàng.",
+        },
+        { status: 401 },
+      );
+    }
 
     const body = await request.json();
-
     const validatedData = createOrderSchema.parse(body);
 
     const order = await createOrder(userId, validatedData);
@@ -67,10 +72,20 @@ export async function POST(request: NextRequest) {
   }
 }
 
+// GET: Lấy lịch sử đơn hàng
 export async function GET(request: NextRequest) {
   try {
-    const token = request.cookies.get("auth_token")?.value;
-    const userId = await getUserIdFromToken(token);
+    const userId = await getAuthUserId();
+
+    if (!userId) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Vui lòng đăng nhập.",
+        },
+        { status: 401 },
+      );
+    }
 
     const params = request.nextUrl.searchParams;
 

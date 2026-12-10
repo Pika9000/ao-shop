@@ -1,0 +1,424 @@
+.shopping-cart {
+  width: min(1100px, 92%);
+  margin: 40px auto;
+  min-height: 400px;
+}
+
+.cart-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.cart-heading h4 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.cart-heading span {
+  color: #777;
+  font-size: 14px;
+}
+
+.cart-loading,
+.cart-empty {
+  padding: 60px 20px;
+  text-align: center;
+}
+
+.cart-empty p {
+  margin-bottom: 20px;
+  color: #666;
+}
+
+.cart-login-btn,
+.cart-continue-btn {
+  display: inline-block;
+  padding: 12px 24px;
+  background: #222;
+  color: white;
+  text-decoration: none;
+  border-radius: 5px;
+}
+
+.cart-list {
+  border-top: 1px solid #e5e5e5;
+}
+
+.item-cart {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 22px 0;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.cart-product {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+
+.cart-product-image {
+  width: 110px;
+  height: 130px;
+  object-fit: cover;
+  border-radius: 5px;
+}
+
+.cart-product-info {
+  min-width: 0;
+}
+
+.cart-product-name {
+  display: block;
+  margin-bottom: 10px;
+  color: #222;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.cart-product-info p {
+  margin: 5px 0;
+  color: #777;
+  font-size: 13px;
+}
+
+.cart-product-info .cart-product-price {
+  color: #222;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.cart-stock-warning {
+  color: #d32f2f !important;
+}
+
+.cart-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.cart-quantity {
+  display: flex;
+  align-items: center;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+}
+
+.cart-quantity button {
+  width: 34px;
+  height: 34px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 18px;
+}
+
+.cart-quantity button:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+
+.cart-quantity span {
+  min-width: 28px;
+  text-align: center;
+}
+
+.cart-line-total {
+  min-width: 100px;
+  text-align: right;
+}
+
+.cart-remove-btn {
+  border: none;
+  background: transparent;
+  color: #d32f2f;
+  cursor: pointer;
+}
+
+.cart-summary {
+  width: min(400px, 100%);
+  margin: 30px 0 30px auto;
+  padding: 22px;
+  border: 1px solid #e5e5e5;
+  border-radius: 6px;
+}
+
+.cart-summary-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.cart-summary-note {
+  color: #888;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.cart-checkout-btn {
+  width: 100%;
+  padding: 14px;
+  margin-top: 12px;
+  border: none;
+  border-radius: 5px;
+  background: #222;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cart-checkout-btn:hover,
+.cart-login-btn:hover,
+.cart-continue-btn:hover {
+  opacity: 0.85;
+}
+
+@media (max-width: 700px) {
+  .item-cart {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .cart-product-image {
+    width: 85px;
+    height: 105px;
+  }
+
+  .cart-item-actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .cart-line-total {
+    min-width: auto;
+  }
+
+  .cart-heading h4 {
+    font-size: 20px;
+  }
+}
+
+/* Giá SALE trong giỏ hàng */
+.cart-sale-prices {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cart-sale-final {
+  color: #dc2626;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.cart-sale-original {
+  color: #999;
+  font-size: 13px;
+  text-decoration: line-through;
+}
+
+.cart-sale-badge {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #fee2e2;
+  color: #dc2626;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cart-sale-saving {
+  margin-top: 5px;
+  color: #16a34a;
+  font-size: 13px;
+}
+
+.cart-summary .cart-sale-saving {
+  font-weight: 600;
+}
+
+/* =====================================
+   CUSTOM MODAL XÁC NHẬN (XÓA SẢN PHẨM)
+===================================== */
+
+.custom-modal-overlay {
+  position: fixed;
+  inset: 0; /* Viết tắt của top:0, right:0, bottom:0, left:0 */
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  backdrop-filter: blur(3px); /* Làm mờ nền phía sau */
+}
+
+.custom-modal {
+  background: #1a1a1a; /* Màu nền tối */
+  color: #ffffff;
+  padding: 24px;
+  border-radius: 12px;
+  width: 90%;
+  max-width: 400px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  animation: modalFadeIn 0.2s ease-out;
+}
+
+.custom-modal-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 12px;
+  color: #ffffff;
+}
+
+.custom-modal-text {
+  font-size: 14px;
+  color: #cccccc;
+  margin-bottom: 24px;
+  line-height: 1.5;
+}
+
+.custom-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.custom-modal-btn {
+  padding: 10px 20px;
+  border-radius: 6px;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s ease;
+  font-size: 14px;
+}
+
+/* Nút Hủy */
+.btn-cancel {
+  background: transparent;
+  color: #ffffff;
+  border: 1px solid #555555;
+}
+
+.btn-cancel:hover {
+  background: #333333;
+}
+
+/* Nút Đồng ý xóa */
+.btn-confirm {
+  background: #ffffff;
+  color: #1a1a1a;
+}
+
+.btn-confirm:hover {
+  background: #e53935; /* Hover chuyển sang đỏ để cảnh báo */
+  color: #ffffff;
+}
+
+/* Hiệu ứng hiện lên mượt mà */
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* Chọn tất cả sản phẩm */
+.cart-select-all {
+  display: flex;
+  align-items: center;
+  padding: 15px 20px;
+  margin-bottom: 15px;
+  background: #fff;
+  border: 1px solid #e5e5e5;
+  border-radius: 6px;
+}
+
+.cart-select-all label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+/* Checkbox từng sản phẩm */
+.cart-select-checkbox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 15px;
+}
+
+.cart-select-checkbox input,
+.cart-select-all input {
+  width: 18px;
+  height: 18px;
+  accent-color: #e91e63;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Đảm bảo checkbox không bị co lại */
+.cart-select-checkbox {
+  flex-shrink: 0;
+}
+
+/* Thanh chọn tất cả và xóa tất cả */
+.cart-select-all {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 15px;
+}
+
+.cart-select-all label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  margin: 0;
+}
+
+/* Nút xóa tất cả */
+.cart-delete-all-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid #dc3545;
+  border-radius: 5px;
+  background: #fff;
+  color: #dc3545;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.cart-delete-all-btn:hover {
+  background: #dc3545;
+  color: #fff;
+}
+
+.cart-delete-all-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

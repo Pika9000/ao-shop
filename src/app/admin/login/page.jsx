@@ -2,10 +2,11 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { signIn, signOut } from "next-auth/react"
 
 export default function AdminLoginPage() {
   const router = useRouter()
-  const [username, setUsername] = useState("")
+  const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
@@ -16,15 +17,22 @@ export default function AdminLoginPage() {
     setLoading(true)
 
     try {
-      const res = await fetch("/api/admin/auth", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
+      const result = await signIn("credentials", {
+        email,
+        password,
+        redirect: false,
       })
-      const json = await res.json()
 
-      if (!res.ok || !json.success) {
-        setError(json.error || "Đăng nhập thất bại")
+      if (result?.error) {
+        setError("Email hoặc mật khẩu không chính xác")
+        return
+      }
+
+      const checkRes = await fetch("/api/admin/auth", { cache: "no-store" })
+      const checkJson = await checkRes.json()
+      if (!checkRes.ok || !checkJson?.data?.authenticated) {
+        await signOut({ redirect: false })
+        setError("Tài khoản này không có quyền Quản trị (ADMIN)")
         return
       }
 
@@ -41,18 +49,18 @@ export default function AdminLoginPage() {
     <div className="admin-login-wrapper">
       <form className="admin-card admin-login-box" onSubmit={handleSubmit}>
         <h2 className="page-title">Đăng nhập Quản trị (Admin)</h2>
-        <p className="admin-hint">Mặc định: admin / admin123</p>
+        <p className="admin-hint">Đăng nhập bằng tài khoản có quyền ADMIN</p>
 
         {error && <div className="admin-alert admin-alert-error">{error}</div>}
 
         <div className="form-group">
-          <label htmlFor="admin-user">Tài khoản</label>
+          <label htmlFor="admin-email">Email</label>
           <input
-            id="admin-user"
-            type="text"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            placeholder="Nhập tài khoản admin"
+            id="admin-email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="Nhập email admin"
             required
           />
         </div>

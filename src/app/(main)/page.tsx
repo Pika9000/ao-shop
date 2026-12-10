@@ -3,13 +3,15 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import "./style.css";
-
 import Swiper from "swiper";
 import { Pagination, Autoplay } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/pagination";
-
 import ProductSection from "@/components/ProductSection";
+
+// ==============================
+// TYPES
+// ==============================
 
 interface VoucherItem {
   id: string;
@@ -20,16 +22,193 @@ interface VoucherItem {
   validFrom: string;
 }
 
+interface ApiVoucher {
+  id: string;
+  code: string;
+  discountType: string;
+  discountValue: number | string;
+  minOrderValue?: number | string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+}
+
+interface ProductItem {
+  id: string;
+  name: string;
+  price: number;
+  imageUrl?: string | null;
+  image?: string;
+  originalPrice?: number | string;
+  finalPrice?: number | string;
+  salePercent?: number | string;
+  isSale?: boolean;
+  [key: string]: any;
+}
+
+// ==============================
+// HELPER FUNCTIONS
+// ==============================
+
+// Lấy danh sách sản phẩm từ nhiều dạng response API
+function extractProducts(result: any): any[] {
+  if (Array.isArray(result)) {
+    return result;
+  }
+
+  if (Array.isArray(result?.data)) {
+    return result.data;
+  }
+
+  if (Array.isArray(result?.products)) {
+    return result.products;
+  }
+
+  return [];
+}
+
+// Chuẩn hóa dữ liệu sản phẩm
+function normalizeProducts(products: any[]): ProductItem[] {
+  return products.map((item) => {
+    const pricing = item.minVariantPricing ?? item.pricing;
+
+    const originalPrice = Number(
+      pricing?.originalPrice ?? item.originalPrice ?? item.price ?? 0,
+    );
+
+    const finalPrice = Number(
+      pricing?.finalPrice ??
+        item.finalPrice ??
+        item.minVariantPrice ??
+        item.price ??
+        0,
+    );
+
+    const discountPercent = Number(
+      pricing?.discountPercent ??
+        item.salePercent ??
+        (originalPrice > finalPrice && originalPrice > 0
+          ? Math.round(((originalPrice - finalPrice) / originalPrice) * 100)
+          : 0),
+    );
+
+    const isSale =
+      item.isSale === true || (originalPrice > 0 && finalPrice < originalPrice);
+
+    return {
+      ...item,
+      price: originalPrice,
+      originalPrice,
+      finalPrice,
+      salePercent: discountPercent,
+      isSale,
+      image: item.imageUrl || item.image || "/images/placeholder.png",
+    };
+  });
+}
+
+// Kiểm tra sản phẩm có đang SALE hay không
+function isSaleProduct(product: ProductItem): boolean {
+  const originalPrice = Number(product.originalPrice ?? product.price ?? 0);
+
+  const finalPrice = Number(product.finalPrice ?? product.price ?? 0);
+
+  return (
+    product.isSale === true || (originalPrice > 0 && finalPrice < originalPrice)
+  );
+}
+
+// Lọc sản phẩm không SALE
+function filterNonSaleProducts(products: ProductItem[]): ProductItem[] {
+  return products.filter((product) => !isSaleProduct(product));
+}
+
+// Lọc sản phẩm không trùng ID với danh sách đã có
+function removeDuplicateProducts(
+  products: ProductItem[],
+  excludedIds: Set<string>,
+): ProductItem[] {
+  return products.filter((product) => !excludedIds.has(product.id));
+}
+
+// Bổ sung sản phẩm từ danh sách dự phòng
+function fillMissingProducts(
+  mainProducts: ProductItem[],
+  backupProducts: ProductItem[],
+  excludedIds: Set<string>,
+  limit = 8,
+): ProductItem[] {
+  const result: ProductItem[] = [];
+  const usedIds = new Set(excludedIds);
+
+  // Ưu tiên sản phẩm từ danh sách chính
+  for (const product of mainProducts) {
+    if (result.length >= limit) break;
+
+    if (!usedIds.has(product.id)) {
+      result.push(product);
+      usedIds.add(product.id);
+    }
+  }
+
+  // Nếu chưa đủ thì lấy từ danh sách dự phòng
+  for (const product of backupProducts) {
+    if (result.length >= limit) break;
+
+    if (!usedIds.has(product.id)) {
+      result.push(product);
+      usedIds.add(product.id);
+    }
+  }
+
+  return result;
+}
+
+// Định dạng voucher từ API
+function normalizeVouchers(vouchers: ApiVoucher[]): VoucherItem[] {
+  return vouchers.slice(0, 6).map((voucher) => {
+    const isPercent = voucher.discountType === "PERCENTAGE";
+
+    return {
+      id: voucher.id,
+      code: voucher.code,
+
+      title: isPercent
+        ? `GIẢM ${Number(voucher.discountValue)}%`
+        : `GIẢM ${Number(voucher.discountValue).toLocaleString("vi-VN")}Đ`,
+
+      condition: voucher.minOrderValue
+        ? `Đơn tối thiểu ${Number(voucher.minOrderValue).toLocaleString(
+            "vi-VN",
+          )}đ`
+        : "Áp dụng cho mọi đơn hàng",
+
+      expiry: voucher.endDate
+        ? new Date(voucher.endDate).toLocaleDateString("vi-VN")
+        : "Không giới hạn",
+
+      validFrom: voucher.startDate
+        ? new Date(voucher.startDate).toLocaleDateString("vi-VN")
+        : "Đang áp dụng",
+    };
+  });
+}
+
+// ==============================
+// HOME COMPONENT
+// ==============================
+
 export default function Home() {
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
-  // State lưu dữ liệu thật từ API
   const [vouchers, setVouchers] = useState<VoucherItem[]>([]);
-  const [newArrivals, setNewArrivals] = useState<any[]>([]);
-  const [bestSellers, setBestSellers] = useState<any[]>([]);
-  const [saleProducts, setSaleProducts] = useState<any[]>([]);
+  const [newArrivals, setNewArrivals] = useState<ProductItem[]>([]);
+  const [bestSellers, setBestSellers] = useState<ProductItem[]>([]);
+  const [saleProducts, setSaleProducts] = useState<ProductItem[]>([]);
 
-  // 1. Khởi tạo Swiper
+  // ==============================
+  // 1. KHỞI TẠO SWIPER
+  // ==============================
+
   useEffect(() => {
     const swiper = new Swiper(".mySwiper", {
       modules: [Pagination, Autoplay],
@@ -44,93 +223,203 @@ export default function Home() {
     });
 
     return () => {
-      if (swiper) swiper.destroy();
+      swiper.destroy();
     };
   }, []);
 
-  // 2. Gọi API lấy Voucher và Sản phẩm thật
+  // ==============================
+  // 2. LẤY DỮ LIỆU TRANG CHỦ
+  // ==============================
+
   useEffect(() => {
+    const controller = new AbortController();
+
+    async function fetchJson(url: string) {
+      const response = await fetch(url, {
+        method: "GET",
+        cache: "no-store",
+        signal: controller.signal,
+      });
+
+      const text = await response.text();
+
+      let result: any;
+
+      try {
+        result = JSON.parse(text);
+      } catch {
+        console.error("API KHÔNG TRẢ VỀ JSON:", {
+          url,
+          status: response.status,
+          statusText: response.statusText,
+          response: text.slice(0, 500),
+        });
+
+        throw new Error(`API ${url} trả về dữ liệu không phải JSON.`);
+      }
+
+      if (!response.ok) {
+        throw new Error(result.message || `Lỗi API ${url}: ${response.status}`);
+      }
+
+      return result;
+    }
+
+    // Mỗi API được xử lý riêng
+    async function fetchSafe(url: string) {
+      try {
+        return await fetchJson(url);
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") {
+          throw error;
+        }
+
+        console.error(`Không thể tải API ${url}:`, error);
+        return null;
+      }
+    }
+
     async function fetchHomeData() {
       try {
-        // Gọi song song API voucher và API products
-        const [voucherRes, productRes] = await Promise.all([
-          fetch("/api/vouchers"),
-          fetch("/api/products?limit=24"),
-        ]);
+        const [voucherResult, newestResult, bestSellerResult, saleResult] =
+          await Promise.all([
+            fetchSafe("/api/voucher/home"),
 
-        // Xử lý dữ liệu Voucher
-        if (voucherRes.ok) {
-          const vJson = await voucherRes.json();
-          const rawVouchers = Array.isArray(vJson)
-            ? vJson
-            : vJson.data || vJson.vouchers || [];
+            // NEW ARRIVALS
+            fetchSafe("/api/products?page=1&limit=30&sortBy=newest"),
 
-          const formattedVouchers = rawVouchers.slice(0, 6).map((v: any) => {
-            const isPercent = String(v.discountType).includes("PERCENT");
-            return {
-              id: v.id,
-              code: v.code,
-              title: isPercent
-                ? `GIẢM ${Number(v.discountValue)}%`
-                : `GIẢM ${Number(v.discountValue).toLocaleString("vi-VN")}Đ`,
-              condition: v.minOrderValue
-                ? `Đơn tối thiểu ${Number(v.minOrderValue).toLocaleString("vi-VN")}đ`
-                : "Áp dụng cho mọi đơn hàng",
-              expiry: v.endDate
-                ? new Date(v.endDate).toLocaleDateString("vi-VN")
-                : "Không giới hạn",
-              validFrom: v.startDate
-                ? new Date(v.startDate).toLocaleDateString("vi-VN")
-                : "Đang áp dụng",
-            };
-          });
-          setVouchers(formattedVouchers);
-        }
+            // BEST SELLERS
+            fetchSafe("/api/products?page=1&limit=30&sortBy=best_selling"),
 
-        // Xử lý dữ liệu Sản phẩm
-        if (productRes.ok) {
-          const pJson = await productRes.json();
-          const rawProducts = Array.isArray(pJson)
-            ? pJson
-            : pJson.data || pJson.products || [];
+            // SALE
+            fetchSafe("/api/products/sale?page=1&limit=30&sortBy=newest"),
+          ]);
 
-          // Chuẩn hóa trường ảnh và giá cho khớp ProductSection
-          const normalized = rawProducts.map((item: any) => ({
-            ...item,
-            price: Number(item.price),
-            image: item.imageUrl || item.image || "/images/placeholder.png",
-          }));
+        if (controller.signal.aborted) return;
 
-          // Chia danh sách sản phẩm vào 3 khu vực
-          setNewArrivals(normalized.slice(0, 8));
-          setBestSellers(
-            normalized.slice(8, 16).length > 0
-              ? normalized.slice(8, 16)
-              : normalized.slice(0, 8),
-          );
+        // ==========================
+        // 1. VOUCHER
+        // ==========================
 
-          const sales = normalized.filter(
-            (p: any) =>
-              p.category?.slug?.includes("sale") ||
-              p.category?.name?.toLowerCase().includes("sale"),
-          );
-          setSaleProducts(
-            sales.length > 0 ? sales.slice(0, 8) : normalized.slice(0, 8),
-          );
-        }
+        const rawVouchers: ApiVoucher[] = Array.isArray(voucherResult?.vouchers)
+          ? voucherResult.vouchers
+          : [];
+
+        setVouchers(normalizeVouchers(rawVouchers));
+
+        // ==========================
+        // 2. CHUẨN BỊ DỮ LIỆU
+        // ==========================
+
+        const newestProducts = normalizeProducts(extractProducts(newestResult));
+
+        const bestSellerProducts = normalizeProducts(
+          extractProducts(bestSellerResult),
+        );
+
+        const saleProductList = normalizeProducts(extractProducts(saleResult));
+
+        // ==========================
+        // 3. NEW ARRIVALS
+        // ==========================
+
+        // Chỉ lấy sản phẩm mới nhất không SALE
+        const newestNonSale = filterNonSaleProducts(newestProducts);
+
+        const finalNewArrivals = newestNonSale.slice(0, 8);
+
+        setNewArrivals(finalNewArrivals);
+
+        // Lưu ID sản phẩm NEW ARRIVALS
+        const newestIds = new Set(
+          finalNewArrivals.map((product) => product.id),
+        );
+
+        // ==========================
+        // 4. BEST SELLERS
+        // ==========================
+
+        // Không SALE và không trùng NEW ARRIVALS
+        const bestSellerNonSale = filterNonSaleProducts(bestSellerProducts);
+
+        const bestSellerUnique = removeDuplicateProducts(
+          bestSellerNonSale,
+          newestIds,
+        );
+
+        // Danh sách dự phòng cũng phải không SALE
+        // và không trùng NEW ARRIVALS
+        const newestBackup = removeDuplicateProducts(newestNonSale, newestIds);
+
+        const finalBestSellers = fillMissingProducts(
+          bestSellerUnique,
+          newestBackup,
+          newestIds,
+          8,
+        );
+
+        setBestSellers(finalBestSellers);
+
+        // Lưu ID sản phẩm BEST SELLERS
+        const bestSellerIds = new Set(
+          finalBestSellers.map((product) => product.id),
+        );
+
+        // ==========================
+        // 5. SALE
+        // ==========================
+
+        // Chỉ lấy sản phẩm đang SALE
+        const actualSaleProducts = saleProductList.filter((product) =>
+          isSaleProduct(product),
+        );
+
+        // Loại sản phẩm đã xuất hiện trong NEW ARRIVALS
+        // và BEST SELLERS
+        const excludedSaleIds = new Set([...newestIds, ...bestSellerIds]);
+
+        const uniqueSaleProducts = removeDuplicateProducts(
+          actualSaleProducts,
+          excludedSaleIds,
+        );
+
+        setSaleProducts(uniqueSaleProducts.slice(0, 8));
       } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") {
+          return;
+        }
+
         console.error("Lỗi tải dữ liệu trang chủ:", error);
       }
     }
 
     fetchHomeData();
+
+    return () => {
+      controller.abort();
+    };
   }, []);
 
-  const handleCopyCode = (code: string) => {
-    navigator.clipboard.writeText(code);
-    setCopiedCode(code);
-    setTimeout(() => setCopiedCode(null), 2000);
+  // ==============================
+  // 3. SAO CHÉP MÃ VOUCHER
+  // ==============================
+
+  const handleCopyCode = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedCode(code);
+
+      setTimeout(() => {
+        setCopiedCode(null);
+      }, 2000);
+    } catch (error) {
+      console.error("Không thể sao chép voucher:", error);
+    }
   };
+
+  // ==============================
+  // 4. GIAO DIỆN
+  // ==============================
 
   return (
     <>
@@ -141,17 +430,19 @@ export default function Home() {
             <div className="swiper-slide">
               <img src="/images/banner-0.png" alt="Banner khuyến mãi 1" />
             </div>
+
             <div className="swiper-slide">
               <img src="/images/banner-1.png" alt="Banner khuyến mãi 2" />
             </div>
+
             <div className="swiper-slide">
               <img src="/images/banner-2.png" alt="Banner khuyến mãi 3" />
             </div>
           </div>
+
           <div className="swiper-pagination"></div>
         </div>
       </div>
-      {/* KẾT THÚC BANNER LỚN */}
 
       {/* 2. MÃ KHUYẾN MÃI */}
       <div className="section-one">
@@ -167,17 +458,20 @@ export default function Home() {
               <div key={voucher.id} className="col-xl-4 col-lg-6 col-md-6">
                 <div className="inner-wrap">
                   <div className="inner-left">
-                    <img src="/images/box-1.png" alt="ảnh hộp quà" />
+                    <img src="/images/box-1.png" alt="Ảnh hộp quà" />
                   </div>
+
                   <div className="inner-right">
                     <div className="box-top">
                       <h4 className="header-box">{voucher.title}</h4>
+
                       <p className="desc">
                         {voucher.condition}
                         <br />
                         HSD: {voucher.expiry}
                       </p>
                     </div>
+
                     <div className="box-bot">
                       <Link
                         href="#"
@@ -207,6 +501,7 @@ export default function Home() {
                               >
                                 {voucher.title} ({voucher.code})
                               </h1>
+
                               <button
                                 type="button"
                                 className="btn-close"
@@ -214,6 +509,7 @@ export default function Home() {
                                 aria-label="Close"
                               ></button>
                             </div>
+
                             <div className="modal-body">
                               Áp dụng từ:
                               <br />
@@ -221,6 +517,7 @@ export default function Home() {
                               <br />
                               {voucher.condition}
                             </div>
+
                             <div className="modal-footer">
                               <button
                                 type="button"
@@ -229,6 +526,7 @@ export default function Home() {
                               >
                                 Đóng
                               </button>
+
                               <button
                                 type="button"
                                 className="btn btn-primary"
@@ -255,19 +553,24 @@ export default function Home() {
                 </div>
               </div>
             ))}
+
+            {vouchers.length === 0 && (
+              <div className="col-12 text-center">
+                <p>Hiện chưa có voucher khả dụng.</p>
+              </div>
+            )}
           </div>
         </div>
       </div>
-      {/* KẾT THÚC MÃ KHUYẾN MÃI */}
 
-      {/* 3. KHU VỰC HÀNG MỚI VỀ */}
+      {/* 3. NEW ARRIVALS */}
       <ProductSection
         title="NEW ARRIVALS"
         subtitle="Hãy tạo nên phong cách riêng của bạn"
         products={newArrivals}
       />
 
-      {/* Ảnh banner-2 */}
+      {/* BANNER 2 */}
       <div className="section-three">
         <div className="container">
           <div className="inner-wrap">
@@ -277,17 +580,15 @@ export default function Home() {
           </div>
         </div>
       </div>
-      {/*Kết thúc Ảnh banner-2 */}
 
-      {/* KHU VỰC BÁN CHẠY NHẤT */}
+      {/* 4. BEST SELLERS */}
       <ProductSection
         title="BEST SELLERS"
         subtitle="Những thiết kế được yêu thích nhất tuần qua"
         products={bestSellers}
       />
-      {/* Kết thúc KHU VỰC BÁN CHẠY NHẤT */}
 
-      {/* Ảnh banner-3 */}
+      {/* BANNER 3 */}
       <div className="section-three">
         <div className="container">
           <div className="inner-wrap">
@@ -297,15 +598,13 @@ export default function Home() {
           </div>
         </div>
       </div>
-      {/*Kết thúc Ảnh banner-3 */}
 
-      {/* 4. KHU VỰC SALE (đã dùng saleProducts) */}
+      {/* 5. SALE */}
       <ProductSection
         title="SALE"
         subtitle="Ưu đãi có hạn — nhanh tay sở hữu"
         products={saleProducts}
       />
-      {/* Kết thúc KHU VỰC SALE */}
     </>
   );
 }

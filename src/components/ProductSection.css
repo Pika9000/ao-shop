@@ -1,24 +1,33 @@
-/* Sản phẩm mới */
+/* ==========================
+   SẢN PHẨM
+========================== */
+
 .section-two {
   margin-bottom: 25px;
 }
+
+/* Cột sản phẩm */
 .col-xl-3 {
   display: flex;
   justify-content: center;
-  align-items: center;
+  align-items: stretch;
+  margin-bottom: 25px;
 }
 
+/* Khung sản phẩm */
 .row .container-box {
   display: flex;
-  justify-content: center;
-  box-shadow: 0px 2px 10px rgba(0, 0, 0, 0.15);
-  border-radius: 20px;
-  margin-bottom: 25px;
-  padding: 15px;
+  flex-direction: column;
   width: 100%;
   height: 490px;
+  padding: 15px;
+  margin-bottom: 0;
+  box-shadow: 0px 2px 10px rgba(0, 0, 0, 0.15);
+  border-radius: 20px;
+  overflow: hidden;
 }
 
+/* Tiêu đề khu vực */
 .col-12 .inner-header-2 {
   display: flex;
   flex-direction: column;
@@ -31,14 +40,28 @@
   font-weight: 700;
 }
 
+/* QUAN TRỌNG: Không cố định chiều cao danh sách */
 .section-two .container-2 {
-  height: 1150px;
+  height: auto;
+  min-height: 0;
+  width: 100%;
   box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.15);
   border-radius: 15px;
+  overflow: visible;
 }
 
+/* Khung bên trong card */
+.row .container-box .inner-wrap {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+}
+
+/* Khung ảnh */
 .inner-wrap .inner-top {
   position: relative;
+  flex-shrink: 0;
   width: 100%;
   height: 300px;
   overflow: hidden;
@@ -46,19 +69,63 @@
 }
 
 .inner-wrap .inner-top img {
+  display: block;
   width: 100%;
+  height: 100%;
   object-fit: cover;
   object-position: center;
 }
 
+/* Nội dung sản phẩm */
 .inner-wrap .inner-bot {
+  display: flex;
+  flex-direction: column;
   flex: 1;
+  min-height: 0;
 }
 
+/* Tên sản phẩm */
+.inner-bot .inner-title {
+  font-weight: 400;
+  line-height: 1.2;
+  margin-top: 15px;
+  min-height: 2.6em;
+}
+
+/* Giá sản phẩm */
+.inner-bot .inner-price {
+  font-weight: 600;
+  color: red;
+  margin-top: 10px;
+}
+
+/* Nút mua ngay */
+.inner-bot .btn-buy-now {
+  width: 100%;
+  height: 50px;
+  color: white;
+  font-weight: 700;
+  background-color: black;
+  border-radius: 25px;
+  border: none;
+  margin-top: auto;
+  padding: 0 10px;
+}
+
+.inner-bot .btn-buy-now:hover {
+  background-color: rgb(51, 51, 51);
+}
+
+.inner-bot .btn-buy-now:active {
+  transform: scale(0.98);
+}
+
+/* Nút yêu thích */
 .inner-top .fi-rr-heart {
   position: absolute;
   top: 10px;
   right: 15px;
+  z-index: 2;
   font-size: 25px;
   background-color: white;
   margin: 0;
@@ -81,10 +148,12 @@
   background-color: #ffe4e6;
 }
 
+/* Nhãn sản phẩm mới */
 .inner-top .tab-new {
   position: absolute;
   top: 10px;
   left: 15px;
+  z-index: 2;
   color: #fff;
   background-color: red;
   padding: 0 5px;
@@ -92,36 +161,16 @@
   border-radius: 5px;
 }
 
-.inner-bot .inner-title {
-  font-weight: 400;
-  line-height: 1.2;
-  margin-top: 15px;
-  min-height: 2.6em;
-}
+/* ==========================
+   RESPONSIVE
+========================== */
 
-.inner-bot .inner-price {
-  font-weight: 600;
-  color: red;
-  margin-top: 10px;
-}
+@media (max-width: 768px) {
+  .row .container-box {
+    height: 470px;
+  }
 
-.inner-bot .btn-buy-now {
-  width: 100%;
-  height: 50px;
-  color: white;
-  font-weight: 700;
-  background-color: black;
-  border-radius: 25px;
-  border: none;
-  margin-top: 15px;
+  .inner-wrap .inner-top {
+    height: 280px;
+  }
 }
-
-.inner-bot .btn-buy-now:hover {
-  background-color: rgb(51, 51, 51);
-}
-
-.inner-bot .btn-buy-now:active {
-  transform: scale(0.98);
-}
-
-/* Kết thúc sản phẩm mới */

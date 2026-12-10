@@ -11,7 +11,63 @@ export class VoucherError extends Error {
   }
 }
 
-// kiểm tra và tính toán số tiền giảm từ mã voucher cho 1 đơn hàng
+// Kiểm tra và tính số tiền giảm của voucher
+function calculateDiscount(
+  voucher: {
+    discountType: string;
+    discountValue: Prisma.Decimal;
+    maxDiscountAmount: Prisma.Decimal | null;
+  },
+  orderTotal: number,
+) {
+  const discountValue = Number(voucher.discountValue);
+  let discountAmount = 0;
+
+  if (voucher.discountType === "FIXED") {
+    discountAmount = discountValue;
+  } else if (voucher.discountType === "PERCENTAGE") {
+    discountAmount = (orderTotal * discountValue) / 100;
+
+    if (voucher.maxDiscountAmount !== null) {
+      discountAmount = Math.min(
+        discountAmount,
+        Number(voucher.maxDiscountAmount),
+      );
+    }
+  }
+
+  // Không cho phép giảm vượt quá giá trị đơn hàng
+  discountAmount = Math.min(discountAmount, orderTotal);
+
+  // Làm tròn 2 chữ số thập phân
+  discountAmount = Math.round(discountAmount * 100) / 100;
+
+  return {
+    discountValue,
+    discountAmount,
+    finalTotal: orderTotal - discountAmount,
+  };
+}
+
+// Kiểm tra voucher đã được người dùng sử dụng chưa
+async function hasUserUsedVoucher(userId: string, voucherId: string) {
+  const usedOrder = await prisma.order.findFirst({
+    where: {
+      userId,
+      voucherId,
+      status: {
+        not: "CANCELLED",
+      },
+    },
+    select: {
+      id: true,
+    },
+  });
+
+  return Boolean(usedOrder);
+}
+
+// Kiểm tra và áp dụng voucher cho một đơn hàng
 export async function applyVoucher(
   code: string,
   orderTotal: number,
@@ -20,7 +76,15 @@ export async function applyVoucher(
   const normalizeCode = code.trim().toUpperCase();
   const now = new Date();
 
-  // tìm voucher trong database
+  if (!normalizeCode) {
+    throw new VoucherError("Vui lòng nhập mã giảm giá.", 400);
+  }
+
+  if (!Number.isFinite(orderTotal) || orderTotal < 0) {
+    throw new VoucherError("Giá trị đơn hàng không hợp lệ.", 400);
+  }
+
+  // Tìm voucher trong database
   const voucher = await prisma.voucher.findUnique({
     where: {
       code: normalizeCode,
@@ -31,12 +95,12 @@ export async function applyVoucher(
     throw new VoucherError("Mã giảm giá không tồn tại.", 404);
   }
 
-  // kiểm tra trạng thái kích hoạt
+  // Kiểm tra trạng thái
   if (!voucher.isActive) {
     throw new VoucherError("Mã giảm giá này không hoạt động.", 400);
   }
 
-  // kiểm tra thời hạn hiệu lực
+  // Kiểm tra thời hạn
   if (voucher.startDate && now < voucher.startDate) {
     throw new VoucherError("Mã giảm giá này chưa đến thời gian sử dụng.", 400);
   }
@@ -45,32 +109,23 @@ export async function applyVoucher(
     throw new VoucherError("Mã giảm giá này đã hết hạn sử dụng.", 400);
   }
 
-  // kiểm tra giới hạn số lần sử dụng
+  // Kiểm tra lượt sử dụng
   if (voucher.usageLimit !== null && voucher.usedCount >= voucher.usageLimit) {
     throw new VoucherError("Mã giảm giá đã hết lượt sử dụng.", 400);
   }
 
-  // Tận dụng ngay bảng Order để kiểm tra xem user này đã dùng mã này chưa
-  // (Bỏ qua các đơn hàng đã bị hủy - CANCELLED)
+  // Kiểm tra người dùng đã sử dụng voucher chưa
   if (userId) {
-    const usedOrder = await prisma.order.findFirst({
-      where: {
-        userId: userId,
-        voucherId: voucher.id,
-        status: { not: "CANCELLED" },
-      },
-      select: { id: true },
-    });
+    const hasUsed = await hasUserUsedVoucher(userId, voucher.id);
 
-    if (usedOrder) {
+    if (hasUsed) {
       throw new VoucherError("Bạn đã sử dụng mã giảm giá này rồi.", 400);
     }
   }
 
-  // kiểm tra giá trị đơn hàng tối thiểu
-  const minOrderValue = voucher.minOrderValue
-    ? Number(voucher.minOrderValue)
-    : 0;
+  // Kiểm tra giá trị đơn hàng tối thiểu
+  const minOrderValue = Number(voucher.minOrderValue ?? 0);
+
   if (orderTotal < minOrderValue) {
     throw new VoucherError(
       `Đơn hàng cần đạt tối thiểu ${minOrderValue.toLocaleString("vi-VN")}đ để sử dụng mã này.`,
@@ -78,44 +133,21 @@ export async function applyVoucher(
     );
   }
 
-  // tính toán số tiền được giảm
-  const discountValue = Number(voucher.discountValue);
-  let discountAmount = 0;
-
-  if (voucher.discountType === "FIXED") {
-    discountAmount = discountValue;
-  } else if (voucher.discountType === "PERCENTAGE") {
-    discountAmount = (orderTotal * discountValue) / 100;
-
-    // nếu có giới hạn mức tối đa (maxDiscountAmount)
-    if (voucher.maxDiscountAmount !== null) {
-      const maxDiscount = Number(voucher.maxDiscountAmount);
-      if (discountAmount > maxDiscount) {
-        discountAmount = maxDiscount;
-      }
-    }
-  }
-
-  // đảm bảo số tiền giảm không vượt quá số tiền đơn hàng
-  if (discountAmount > orderTotal) {
-    discountAmount = orderTotal;
-  }
-
-  // làm tròn đến 2 chữ số thập phân
-  discountAmount = Math.round(discountAmount * 100) / 100;
+  // Tính số tiền giảm
+  const discount = calculateDiscount(voucher, orderTotal);
 
   return {
     voucherId: voucher.id,
     code: voucher.code,
     discountType: voucher.discountType,
-    discountValue: discountValue,
-    discountAmount: discountAmount,
-    finalTotal: orderTotal - discountAmount,
+    discountValue: discount.discountValue,
+    discountAmount: discount.discountAmount,
+    finalTotal: discount.finalTotal,
     message: "Áp dụng mã giảm thành công!",
   };
 }
 
-// Tăng lượt sử dụng an toàn bên trong Transaction khi tạo đơn hàng
+// Tăng lượt sử dụng voucher an toàn trong transaction
 export async function incrementVoucherUsage(
   tx: Prisma.TransactionClient,
   voucherId: string,
@@ -125,10 +157,18 @@ export async function incrementVoucherUsage(
     where: {
       id: voucherId,
       isActive: true,
-      ...(usageLimit !== null ? { usedCount: { lt: usageLimit } } : {}),
+      ...(usageLimit !== null
+        ? {
+            usedCount: {
+              lt: usageLimit,
+            },
+          }
+        : {}),
     },
     data: {
-      usedCount: { increment: 1 },
+      usedCount: {
+        increment: 1,
+      },
     },
   });
 
@@ -140,19 +180,111 @@ export async function incrementVoucherUsage(
   }
 }
 
-// Hoàn lại 1 lượt sử dụng voucher khi hủy đơn hàng
+// Hoàn lại lượt sử dụng voucher khi hủy đơn hàng
 export async function decrementVoucherUsage(
   tx: Prisma.TransactionClient,
   voucherId: string,
 ) {
-  // Dùng updateMany kèm điều kiện usedCount > 0 để đảm bảo số lượt không bao giờ bị âm
   await tx.voucher.updateMany({
     where: {
       id: voucherId,
-      usedCount: { gt: 0 },
+      usedCount: {
+        gt: 0,
+      },
     },
     data: {
-      usedCount: { decrement: 1 },
+      usedCount: {
+        decrement: 1,
+      },
     },
+  });
+}
+
+// Lấy danh sách voucher để khách hàng lựa chọn
+export async function getAvailableVouchers(userId: string, orderTotal: number) {
+  const now = new Date();
+
+  if (!Number.isFinite(orderTotal) || orderTotal < 0) {
+    throw new VoucherError("Giá trị đơn hàng không hợp lệ.", 400);
+  }
+
+  // Lấy voucher đang hoạt động và còn thời hạn
+  const vouchers = await prisma.voucher.findMany({
+    where: {
+      isActive: true,
+      AND: [
+        {
+          OR: [{ startDate: null }, { startDate: { lte: now } }],
+        },
+        {
+          OR: [{ endDate: null }, { endDate: { gte: now } }],
+        },
+      ],
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+  });
+
+  // Lấy các đơn hàng đã sử dụng voucher của người dùng
+  const usedOrders = await prisma.order.findMany({
+    where: {
+      userId,
+      voucherId: {
+        not: null,
+      },
+      status: {
+        not: "CANCELLED",
+      },
+    },
+    select: {
+      voucherId: true,
+    },
+  });
+
+  const usedVoucherIds = new Set(usedOrders.map((order) => order.voucherId));
+
+  // Lọc voucher còn lượt sử dụng
+  const availableVouchers = vouchers.filter((voucher) => {
+    return (
+      voucher.usageLimit === null || voucher.usedCount < voucher.usageLimit
+    );
+  });
+
+  // Tính toán thông tin voucher
+  return availableVouchers.map((voucher) => {
+    const minOrderValue = Number(voucher.minOrderValue ?? 0);
+
+    const discount = calculateDiscount(voucher, orderTotal);
+
+    let isEligible = true;
+    let reason: string | null = null;
+
+    // Kiểm tra người dùng đã sử dụng
+    if (usedVoucherIds.has(voucher.id)) {
+      isEligible = false;
+      reason = "Bạn đã sử dụng voucher này rồi.";
+    }
+    // Kiểm tra giá trị đơn hàng tối thiểu
+    else if (orderTotal < minOrderValue) {
+      isEligible = false;
+      reason = `Đơn hàng tối thiểu ${minOrderValue.toLocaleString("vi-VN")}đ.`;
+    }
+
+    return {
+      id: voucher.id,
+      code: voucher.code,
+      discountType: voucher.discountType,
+      discountValue: discount.discountValue,
+      maxDiscountAmount:
+        voucher.maxDiscountAmount !== null
+          ? Number(voucher.maxDiscountAmount)
+          : null,
+      minOrderValue,
+      discountAmount: discount.discountAmount,
+      finalTotal: discount.finalTotal,
+      isEligible,
+      reason,
+    };
   });
 }

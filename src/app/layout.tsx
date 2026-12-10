@@ -2,7 +2,8 @@
 import "bootstrap/dist/css/bootstrap.min.css";
 import Script from "next/script";
 import "./globals.css";
-import { CartProvider } from "@/components/CartContext";
+
+import Providers from "./providers";
 
 export const metadata = {
   title: "LUMEN",
@@ -15,9 +16,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="vi">
+    <html lang="vi" suppressHydrationWarning>
       <body>
-        <CartProvider>{children}</CartProvider>
+        <Providers>{children}</Providers>
 
         {/* Tải Bootstrap JS qua CDN phía Client */}
         <Script

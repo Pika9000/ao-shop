@@ -4,8 +4,8 @@ import { Quicksand } from "next/font/google";
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import "./style.css";
+import { signIn } from "next-auth/react";
 
 const quicksand = Quicksand({
   weight: ["400", "600", "700"],
@@ -18,6 +18,17 @@ export default function RegisterPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
+  const handleGoogleRegister = async () => {
+    setIsLoading(true);
+    setErrorMessage("");
+    try {
+      await signIn("google", { callbackUrl: "/" });
+    } catch (error) {
+      console.error("Lỗi đăng ký bằng Google:", error);
+      setErrorMessage("Không thể kết nối với Google. Vui lòng thử lại.");
+      setIsLoading(false);
+    }
+  };
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
@@ -104,7 +115,7 @@ export default function RegisterPage() {
 
           {/* Header tiêu đề */}
           <header className="inner-header">
-            <h1 className="inner-header-title">Chào Mừng Trở Lại!</h1>
+            <h1 className="inner-header-title">Tạo Tài Khoản Mới!</h1>
             <p className="inner-header-subtitle">
               Bạn đã có tài khoản?{" "}
               <Link href="/login" className="inner-header-link">
@@ -169,7 +180,7 @@ export default function RegisterPage() {
                   name="email"
                   className="form-group-input"
                   placeholder="Nhập email của bạn"
-                  autoComplete="new-password"
+                  autoComplete="email"
                   disabled={isLoading}
                   required
                 />
@@ -232,9 +243,14 @@ export default function RegisterPage() {
               {isLoading ? "Đang xử lý..." : "Đăng ký"}
             </button>
 
-            {/* Đăng nhập Social */}
+            {/* Đăng nhập Google */}
             <div className="form-social">
-              <button type="button" className="btn btn-google">
+              <button
+                type="button"
+                onClick={handleGoogleRegister}
+                className="btn btn-google"
+                disabled={isLoading}
+              >
                 <img
                   src="https://www.svgrepo.com/show/475656/google-color.svg"
                   alt="Google"

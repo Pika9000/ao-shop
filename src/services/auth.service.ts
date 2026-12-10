@@ -2,7 +2,6 @@ import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import nodemailer from "nodemailer";
 import { createHash, randomInt } from "node:crypto";
-import { createAuthToken } from "@/lib/jwt";
 import {
   RegisterInput,
   LoginInput,
@@ -127,7 +126,6 @@ export async function registerUser(data: RegisterInput) {
         id: true,
         name: true,
         email: true,
-        role: true,
         emailVerified: true,
       },
     });
@@ -172,7 +170,6 @@ export async function loginUser(data: LoginInput) {
   const token = await createAuthToken({
     userId: user.id,
     email: user.email,
-    role: user.role,
   });
 
   return {
@@ -182,8 +179,43 @@ export async function loginUser(data: LoginInput) {
       id: user.id,
       name: user.name,
       email: user.email,
-      role: user.role,
     },
+  };
+}
+
+// đăng nhập cả thường và gg
+
+export async function verifyLoginCredentials(data: LoginInput) {
+  const { email, password } = data;
+
+  // Chuẩn hóa email
+  const cleanEmail = email.trim().toLowerCase();
+
+  // Tìm người dùng trong database
+  const user = await prisma.user.findUnique({
+    where: {
+      email: cleanEmail,
+    },
+  });
+
+  // Không tìm thấy tài khoản hoặc tài khoản Google không có mật khẩu
+  if (!user || !user.passwordHash) {
+    return null;
+  }
+
+  // So sánh mật khẩu người dùng nhập với mật khẩu đã mã hóa
+  const isValid = await bcrypt.compare(password, user.passwordHash);
+
+  if (!isValid) {
+    return null;
+  }
+
+  // Trả thông tin người dùng cho NextAuth
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
   };
 }
 
@@ -234,8 +266,8 @@ export async function sendOtp(data: SendOtpInput, purpose: OtpPurpose) {
     await sendEmail(
       email,
       purpose === "verify"
-        ? "Xác minh tài khoản Ao Shop"
-        : "Đặt lại mật khẩu Ao Shop",
+        ? "Xác minh tài khoản LUMEN"
+        : "Đặt lại mật khẩu LUMEN",
       code,
     );
   } catch (emailError) {

@@ -1,0 +1,314 @@
+/* =====================================
+   PRODUCT CARD - Q&N STORE
+===================================== */
+
+.product-card {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid #eeeeee;
+  border-radius: 12px;
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+.product-card:hover {
+  transform: translateY(-5px);
+  border-color: #dddddd;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.09);
+}
+
+/* Ảnh sản phẩm */
+
+.product-card-image {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: #f5f5f5;
+}
+
+.product-card-image-link {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.product-card-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: transform 0.5s ease;
+}
+
+.product-card:hover .product-card-image img {
+  transform: scale(1.06);
+}
+
+/* Nhãn sản phẩm */
+
+.product-card-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  padding: 6px 10px;
+  color: #ffffff;
+  background: #171717;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+.product-card-badge-sale {
+  background: #e53935;
+}
+
+/* Nút yêu thích */
+
+.product-card-wishlist {
+  position: absolute;
+  top: 11px;
+  right: 11px;
+  z-index: 3;
+
+  width: 38px;
+  height: 38px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.95);
+  color: #333333;
+
+  font-size: 17px;
+  cursor: pointer;
+
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  transition: all 0.25s ease;
+}
+
+.product-card-wishlist:hover {
+  color: #e53935;
+  background: #fff0f0;
+  transform: scale(1.1);
+}
+
+.product-card-wishlist.is-liked {
+  color: #e53935;
+  background: #fff0f0;
+}
+
+/* Quan trọng: ép màu cho icon con (kể cả ::before của font icon) */
+.product-card-wishlist.is-liked i,
+.product-card-wishlist.is-liked i::before,
+.product-card-wishlist.is-liked svg {
+  color: #e53935 !important;
+  fill: #e53935;
+}
+
+.product-card-wishlist:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Nội dung sản phẩm */
+
+.product-card-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 15px 14px 16px;
+}
+
+.product-card-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+
+  min-height: 42px;
+
+  color: #222222;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-decoration: none;
+
+  transition: color 0.2s ease;
+}
+
+.product-card-name:hover {
+  color: #a67c52;
+}
+
+/* Giá sản phẩm */
+
+.product-card-price {
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 10px;
+}
+
+.product-card-price-normal {
+  color: #222222;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.product-card-price-sale {
+  color: #df3030;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.product-card-price-old {
+  color: #999999;
+  font-size: 12px;
+  text-decoration: line-through;
+}
+
+/* Nút mua ngay */
+
+.product-card-buy {
+  width: 100%;
+  min-height: 40px;
+  margin-top: auto;
+  padding: 10px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  background: #171717;
+  border: 1px solid #171717;
+  border-radius: 5px;
+
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-decoration: none;
+
+  transition: all 0.25s ease;
+}
+
+.product-card-buy:hover {
+  color: #ffffff;
+  background: #a67c52;
+  border-color: #a67c52;
+}
+
+.product-card-buy i {
+  font-size: 16px;
+  transition: transform 0.25s ease;
+}
+
+.product-card-buy:hover i {
+  transform: translateX(4px);
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+  .product-card {
+    border-radius: 9px;
+  }
+
+  .product-card-content {
+    padding: 11px 10px 12px;
+  }
+
+  .product-card-name {
+    min-height: 39px;
+    font-size: 13px;
+  }
+
+  .product-card-price-normal,
+  .product-card-price-sale {
+    font-size: 14px;
+  }
+
+  .product-card-price-old {
+    font-size: 11px;
+  }
+
+  .product-card-wishlist {
+    width: 33px;
+    height: 33px;
+    font-size: 15px;
+  }
+
+  .product-card-buy {
+    min-height: 36px;
+    font-size: 11px;
+  }
+}
+
+/* Hai nút thao tác */
+.product-card-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  margin-top: 12px;
+}
+
+/* Nút thêm vào giỏ hàng */
+.product-card-add-cart {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 6px;
+  border: 1px solid #222;
+  border-radius: 4px;
+  background: #fff;
+  color: #222;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.product-card-add-cart:hover {
+  background: #222;
+  color: #fff;
+}
+
+.product-card-add-cart:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.product-card-add-cart i {
+  font-size: 14px;
+}
+
+/* Nút mua ngay */
+.product-card-actions .product-card-buy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 0;
+  padding: 10px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+}

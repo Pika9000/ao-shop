@@ -6,15 +6,18 @@ export const metadata = {
   description: "Cửa hàng áo thời trang Lumen",
 };
 
-export default function MainLayout({
+export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <>
-      <Nav />
-      {children}
-    </>
+    <div className="main-layout">
+      <div className="sticky-nav">
+        <Nav />
+      </div>
+
+      <main>{children}</main>
+    </div>
   );
 }

@@ -1,4 +1,5 @@
-import { writeCartCookie } from "../../../../../lib/cart"
+import prisma from "../../../../../lib/prisma"
+import { getAuthUserId } from "../../../../../lib/get-auth-user"
 import { markOrderPaidIfExists, verifyMomoCallback } from "../../../../../lib/payment"
 
 export async function GET(request) {
@@ -30,7 +31,10 @@ export async function GET(request) {
 
     await markOrderPaidIfExists(check.internalOrderId, "MOMO")
     if (!check.fromOrder) {
-      await writeCartCookie([])
+      const userId = await getAuthUserId()
+      if (userId) {
+        await prisma.cartItem.deleteMany({ where: { cart: { userId } } })
+      }
     }
 
     return Response.json({

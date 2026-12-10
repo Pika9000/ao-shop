@@ -1,12 +1,9 @@
 "use client";
 
 import { Quicksand } from "next/font/google";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import { useRouter } from "next/navigation";
 import "./style.css";
-import { text } from "stream/consumers";
 
 const quicksand = Quicksand({
   weight: ["400", "600", "700"],
@@ -15,119 +12,200 @@ const quicksand = Quicksand({
 });
 
 export default function ForgotPasswordPage() {
-  const router = useRouter();
+  const [step, setStep] = useState(1);
 
-  // Các state quản lý dữ liệu form
+  // Dữ liệu người dùng
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
   // Trạng thái giao diện
-  const [isOtpSent, setIsOtpSent] = useState(false); // Cờ đánh dấu đã gửi OTP hay chưa
-  const [isLoading, setIsLoading] = useState(false);
-  const [message, setMessage] = useState({ text: "", type: "" });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [countdown, setCountdown] = useState(0);
+  const [completed, setCompleted] = useState(false);
 
-  // Gọi API gửi mã OTP về email
-  const handleSendOtp = async (
-    e:
-      | React.MouseEvent<HTMLButtonElement>
-      | React.MouseEvent<HTMLAnchorElement>,
-  ) => {
+  // Đếm ngược thời gian gửi lại OTP
+  useEffect(() => {
+    if (countdown <= 0) return;
+
+    const timer = setInterval(() => {
+      setCountdown((prev) => Math.max(0, prev - 1));
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [countdown]);
+
+  // Hàm gọi API chung
+  async function callApi(url: string, data: object) {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      const firstError = result.errors?.[0]?.message;
+
+      throw new Error(
+        firstError || result.message || "Đã xảy ra lỗi. Vui lòng thử lại.",
+      );
+    }
+
+    return result;
+  }
+
+  // BƯỚC 1: GỬI OTP
+  async function handleSendOtp(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!email) {
-      setMessage({
-        text: "Vui lòng nhập email trước khi lấy mã OTP.",
-        type: "error",
-      });
+
+    setError("");
+    setSuccess("");
+
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!cleanEmail) {
+      setError("Vui lòng nhập email.");
       return;
     }
-    setIsLoading(true);
-    setMessage({ text: "", type: "" });
 
     try {
-      const response = await fetch("/api/auth/forgot-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+      setLoading(true);
+
+      const result = await callApi("/api/auth/forgot-password", {
+        email: cleanEmail,
       });
 
-      const data = await response.json();
+      setEmail(cleanEmail);
+      setCountdown(60);
+      setStep(2);
 
-      if (response.ok || data.ok) {
-        setMessage({
-          text: data.message || "Mã OTP đã được gửi về Email thành công!",
-          type: "success",
-        });
-        setIsOtpSent(true); // Đã gửi thành công -> Mở khóa các ô nhập OTP và Mật khẩu mới
-      } else {
-        setMessage({
-          text: data.message || "Email không tồn tại hoặc lỗi gửi mail.",
-          type: "error",
-        });
-      }
-    } catch (error) {
-      console.error(error);
-      setMessage({ text: "Lỗi kết nối máy chủ.", type: "error" });
+      setSuccess(result.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Không thể gửi mã OTP.");
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
-  };
+  }
 
-  // Gửi toàn bộ (Email + OTP + Mật khẩu mới) lên API xử lý đổi mật khẩu
-  const handleSubmitResetPassword = async (
-    e: React.FormEvent<HTMLFormElement>,
-  ) => {
+  // BƯỚC 2: XÁC MINH OTP
+  async function handleVerifyOtp(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    // Kiểm tra nhanh xác nhận mật khẩu
+    setError("");
+    setSuccess("");
+
+    if (!/^\d{6}$/.test(otp)) {
+      setError("OTP phải gồm đúng 6 chữ số.");
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      const result = await callApi("/api/auth/verify-reset-otp", {
+        email,
+        code: otp,
+      });
+
+      setStep(3);
+      setSuccess(result.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Không thể xác minh OTP.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // GỬI LẠI OTP
+  async function handleResendOtp() {
+    if (countdown > 0 || loading) return;
+
+    setError("");
+    setSuccess("");
+
+    try {
+      setLoading(true);
+
+      const result = await callApi("/api/auth/forgot-password", {
+        email,
+      });
+
+      setCountdown(60);
+      setOtp("");
+      setSuccess(result.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Không thể gửi lại OTP.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // BƯỚC 3: ĐẶT LẠI MẬT KHẨU
+  async function handleResetPassword(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+
+    setError("");
+    setSuccess("");
+
+    if (newPassword.length < 8) {
+      setError("Mật khẩu phải có ít nhất 8 ký tự.");
+      return;
+    }
+
+    if (newPassword.length > 128) {
+      setError("Mật khẩu không được vượt quá 128 ký tự.");
+      return;
+    }
+
     if (newPassword !== confirmPassword) {
-      setMessage({
-        text: "Mật khẩu xác nhận không trùng khớp.",
-        type: "error",
-      });
+      setError("Mật khẩu xác nhận không khớp.");
       return;
     }
 
-    setIsLoading(true);
-    setMessage({ text: "", type: "" });
-
     try {
-      const response = await fetch("/api/auth/reset-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, code: otp, newPassword }),
+      setLoading(true);
+
+      const result = await callApi("/api/auth/reset-password", {
+        email,
+        code: otp,
+        newPassword,
       });
 
-      const data = await response.json();
-
-      if (response.ok || data.ok) {
-        alert(data.message || "Đặt lại mật khẩu thành công!");
-        router.push("/login"); // Đổi mật khẩu xong chuyển về trang đăng nhập
-      } else {
-        setMessage({
-          text: data.message || "Mã OTP không hợp lệ hoặc đã hết hạn.",
-          type: "error",
-        });
-      }
-    } catch (error) {
-      console.error(error);
-      setMessage({ text: "Lỗi hệ thống xác thực.", type: "error" });
+      setCompleted(true);
+      setSuccess(result.message || "Đổi mật khẩu thành công.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Không thể đổi mật khẩu.");
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
-  };
+  }
+
+  // Quay lại bước trước
+  function handleBackToEmail() {
+    setStep(1);
+    setError("");
+    setSuccess("");
+    setOtp("");
+  }
 
   return (
     <div className={`inner-page ${quicksand.className}`}>
       <main className="inner">
-        {/* CỘT TRÁI: Hình ảnh Banner thời trang */}
+        {/* CỘT TRÁI */}
         <div className="inner-banner">
           <img
             src="/images/anh-2.jpg"
             alt="Lumen Fashion Model"
             className="inner-image"
           />
+
           <div className="inner-overlay-text">
             <h2>
               JOIN THE
@@ -139,8 +217,9 @@ export default function ForgotPasswordPage() {
           </div>
         </div>
 
-        {/* CỘT PHẢI: Khung Form Quên / Đặt lại mật khẩu */}
+        {/* CỘT PHẢI */}
         <div className="inner-form-container">
+          {/* LOGO */}
           <div className="inner-brand">
             <Link href="/" className="inner-brand-link">
               <img
@@ -151,185 +230,261 @@ export default function ForgotPasswordPage() {
             </Link>
           </div>
 
+          {/* HEADER */}
           <header className="inner-header">
-            <h1 className="inner-header-title">Quên Mật Khẩu?</h1>
+            <h1 className="inner-header-title">Quên mật khẩu</h1>
+
             <p className="inner-header-subtitle">
-              Bạn đã nhớ lại mật khẩu?{" "}
+              Bạn đã nhớ mật khẩu?{" "}
               <Link href="/login" className="inner-header-link">
-                Đăng nhập
+                Đăng nhập ngay
               </Link>
             </p>
           </header>
 
-          {/* Hiển thị thông báo trạng thái */}
-          {message.text && (
-            <div
-              style={{
-                color: message.type === "success" ? "green" : "red",
-                marginBottom: "15px",
-                fontSize: "14px",
-              }}
-            >
-              {message.type === "success" ? "✅" : "⚠️"} {message.text}
+          {/* STEPPER */}
+          <div className="fp-stepper">
+            <div className={`fp-step ${step >= 1 ? "active" : ""}`}>
+              <span>1</span> Xác minh
+            </div>
+
+            <div className="fp-step-line" />
+
+            <div className={`fp-step ${step >= 2 ? "active" : ""}`}>
+              <span>2</span> Nhập OTP
+            </div>
+
+            <div className="fp-step-line" />
+
+            <div className={`fp-step ${step >= 3 ? "active" : ""}`}>
+              <span>3</span> Mật khẩu mới
+            </div>
+          </div>
+
+          {/* THÔNG BÁO */}
+          {error && (
+            <div className="fp-message fp-error" role="alert">
+              {error}
             </div>
           )}
 
-          {/* Form chính: Khi chưa gửi OTP thì submit gọi bước reset, nhưng có nút riêng gửi mã */}
-          <form className="inner-form" onSubmit={handleSubmitResetPassword}>
-            {/* Field 1: Email và Nút Gửi OTP */}
-            <div className="form-group">
-              <label htmlFor="email" className="form-group-label">
-                Email đăng nhập *
-              </label>
-              <div className="form-group-input-wrapper">
-                <img
-                  src="/images/envelope.png"
-                  alt="Email Icon"
-                  className="form-group-icon"
-                />
-                <input
-                  type="email"
-                  id="email"
-                  name="email"
-                  className="form-group-input"
-                  placeholder="Nhập email của bạn"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  disabled={isLoading || isOtpSent} // Khóa ô email khi đã gửi OTP thành công
-                  required
-                />
-
-                {/* Nút yêu cầu gửi mã OTP */}
-                {!isOtpSent && (
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={handleSendOtp}
-                    disabled={isLoading}
-                    style={{
-                      whiteSpace: "nowrap",
-                      padding: "0 15px",
-                      fontSize: "13px",
-                      height: "100%",
-                    }}
-                  >
-                    {isLoading ? "Đang gửi..." : "Gửi mã OTP"}
-                  </button>
-                )}
-              </div>
+          {success && (
+            <div className="fp-message fp-success" role="status">
+              {success}
             </div>
+          )}
 
-            {/* Gửi lại mã nếu chưa nhận được */}
-            {isOtpSent && (
-              <div className="form-options" style={{ marginBottom: "15px" }}>
-                <span style={{ fontSize: "13px", color: "#666" }}>
-                  Không nhận được mã?{" "}
-                </span>
+          {/* BƯỚC 1: EMAIL */}
+          {step === 1 && (
+            <form className="inner-form" onSubmit={handleSendOtp}>
+              <p className="fp-desc">
+                Nhập địa chỉ email đã đăng ký tài khoản Lumen. Chúng tôi sẽ gửi
+                mã xác nhận gồm 6 chữ số để giúp bạn đặt lại mật khẩu.
+              </p>
+
+              <div className="form-group">
+                <label htmlFor="email" className="form-group-label">
+                  Email đăng nhập *
+                </label>
+
+                <div className="form-group-input-wrapper">
+                  <img
+                    src="/images/envelope.png"
+                    alt="Email Icon"
+                    className="form-group-icon"
+                  />
+
+                  <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    className="form-group-input"
+                    placeholder="vidu@gmail.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    maxLength={254}
+                    disabled={loading}
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={loading}
+              >
+                {loading ? "Đang gửi..." : "Gửi mã OTP"}
+              </button>
+            </form>
+          )}
+
+          {/* BƯỚC 2: OTP */}
+          {step === 2 && (
+            <form className="inner-form" onSubmit={handleVerifyOtp}>
+              <p className="fp-desc">
+                Mã xác nhận 6 chữ số đã được gửi đến <strong>{email}</strong>.{" "}
                 <button
                   type="button"
-                  onClick={handleSendOtp}
-                  style={{
-                    background: "none",
-                    border: "none",
-                    color: "blue",
-                    cursor: "pointer",
-                    padding: 0,
-                  }}
+                  className="fp-text-btn"
+                  onClick={handleBackToEmail}
+                  disabled={loading}
                 >
-                  Gửi lại mã!
+                  Đổi email
+                </button>
+              </p>
+
+              <div className="form-group">
+                <label htmlFor="otp" className="form-group-label">
+                  Nhập mã OTP *
+                </label>
+
+                <div className="form-group-input-wrapper">
+                  <img
+                    src="/images/shield-check.png"
+                    alt="OTP Icon"
+                    className="form-group-icon"
+                  />
+
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    id="otp"
+                    name="otp"
+                    className="form-group-input"
+                    placeholder="Nhập 6 chữ số"
+                    value={otp}
+                    onChange={(e) =>
+                      setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
+                    }
+                    required
+                    disabled={loading}
+                  />
+                </div>
+              </div>
+
+              <div className="form-options">
+                <span className="fp-timer">
+                  {countdown > 0 ? (
+                    <>
+                      Gửi lại mã sau <strong>{countdown}s</strong>
+                    </>
+                  ) : (
+                    "Bạn chưa nhận được mã?"
+                  )}
+                </span>
+
+                <button
+                  type="button"
+                  className="form-options-forgot fp-text-btn"
+                  onClick={handleResendOtp}
+                  disabled={countdown > 0 || loading}
+                >
+                  {loading ? "Đang gửi..." : "Gửi lại!"}
                 </button>
               </div>
-            )}
 
-            {/* Field 2: Nhập mã OTP (Chỉ hiện / sáng lên khi đã gửi OTP thành công) */}
-            {isOtpSent && (
-              <>
-                <div className="form-group">
-                  <label htmlFor="otp" className="form-group-label">
-                    Nhập mã OTP *
-                  </label>
-                  <div className="form-group-input-wrapper">
-                    <img
-                      src="/images/shield-check.png"
-                      alt="OTP Icon"
-                      className="form-group-icon"
-                    />
-                    <input
-                      type="text"
-                      id="otp"
-                      name="otp"
-                      className="form-group-input"
-                      placeholder="Nhập 6 số OTP từ email"
-                      value={otp}
-                      onChange={(e) => setOtp(e.target.value)}
-                      disabled={isLoading}
-                      required
-                    />
-                  </div>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={loading}
+              >
+                {loading ? "Đang xác minh..." : "Xác nhận mã OTP"}
+              </button>
+            </form>
+          )}
+
+          {/* BƯỚC 3: MẬT KHẨU MỚI */}
+          {step === 3 && !completed && (
+            <form className="inner-form" onSubmit={handleResetPassword}>
+              <p className="fp-desc">
+                Tạo mật khẩu mới cho tài khoản của bạn. Mật khẩu mới nên khác
+                với mật khẩu cũ để đảm bảo an toàn.
+              </p>
+
+              <div className="form-group">
+                <label htmlFor="newPassword" className="form-group-label">
+                  Mật khẩu mới *
+                </label>
+
+                <div className="form-group-input-wrapper">
+                  <img
+                    src="/images/lock.png"
+                    alt="Lock Icon"
+                    className="form-group-icon"
+                  />
+
+                  <input
+                    type="password"
+                    id="newPassword"
+                    name="newPassword"
+                    className="form-group-input"
+                    placeholder="Nhập mật khẩu mới"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    required
+                    disabled={loading}
+                  />
                 </div>
+              </div>
 
-                {/* Field 3: Mật khẩu mới */}
-                <div className="form-group">
-                  <label htmlFor="newPassword" className="form-group-label">
-                    Mật khẩu mới *
-                  </label>
-                  <div className="form-group-input-wrapper">
-                    <img
-                      src="/images/lock.png"
-                      alt="Lock Icon"
-                      className="form-group-icon"
-                    />
-                    <input
-                      type="password"
-                      id="newPassword"
-                      name="newPassword"
-                      className="form-group-input"
-                      placeholder="Nhập mật khẩu mới"
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      disabled={isLoading}
-                      required
-                    />
-                  </div>
+              <ul className="fp-checklist">
+                <li>• Ít nhất 8 ký tự</li>
+              </ul>
+
+              <div className="form-group">
+                <label htmlFor="confirmPassword" className="form-group-label">
+                  Nhập lại mật khẩu *
+                </label>
+
+                <div className="form-group-input-wrapper">
+                  <img
+                    src="/images/lock.png"
+                    alt="Lock Icon"
+                    className="form-group-icon"
+                  />
+
+                  <input
+                    type="password"
+                    id="confirmPassword"
+                    name="confirmPassword"
+                    className="form-group-input"
+                    placeholder="Nhập lại mật khẩu mới"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    required
+                    disabled={loading}
+                  />
                 </div>
+              </div>
 
-                {/* Field 4: Xác nhận mật khẩu mới */}
-                <div className="form-group">
-                  <label htmlFor="confirmPassword" className="form-group-label">
-                    Xác nhận mật khẩu mới *
-                  </label>
-                  <div className="form-group-input-wrapper">
-                    <img
-                      src="/images/lock.png"
-                      alt="Lock Icon"
-                      className="form-group-icon"
-                    />
-                    <input
-                      type="password"
-                      id="confirmPassword"
-                      name="confirmPassword"
-                      className="form-group-input"
-                      placeholder="Nhập lại mật khẩu mới"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      disabled={isLoading}
-                      required
-                    />
-                  </div>
-                </div>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={loading}
+              >
+                {loading ? "Đang cập nhật..." : "Hoàn tất đổi mật khẩu"}
+              </button>
+            </form>
+          )}
 
-                {/* Nút Submit cuối cùng: Xác thực OTP và Đổi mật khẩu */}
-                <button
-                  type="submit"
-                  className="btn btn-primary"
-                  disabled={isLoading}
-                  style={{ width: "100%", marginTop: "10px" }}
-                >
-                  {isLoading ? "Đang xử lý..." : "Cập nhật mật khẩu mới"}
-                </button>
-              </>
-            )}
-          </form>
+          {/* ĐỔI MẬT KHẨU THÀNH CÔNG */}
+          {completed && (
+            <div className="fp-completed">
+              <h2>Đổi mật khẩu thành công!</h2>
+
+              <p>
+                Mật khẩu tài khoản LUMEN của bạn đã được cập nhật. Hãy đăng nhập
+                bằng mật khẩu mới.
+              </p>
+
+              <Link href="/login" className="btn btn-primary">
+                Đăng nhập ngay
+              </Link>
+            </div>
+          )}
         </div>
       </main>
     </div>

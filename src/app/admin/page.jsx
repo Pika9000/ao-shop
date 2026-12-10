@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
+import { signOut } from "next-auth/react"
 
 const EMPTY_FORM = {
   name: "",
@@ -23,7 +24,7 @@ export default function AdminProductsPage() {
   async function loadProducts() {
     setLoading(true)
     const res = await fetch("/api/admin/products")
-    if (res.status === 401) {
+    if (res.status === 401 || res.status === 403) {
       router.replace("/admin/login")
       return
     }
@@ -108,8 +109,7 @@ export default function AdminProductsPage() {
   }
 
   async function handleLogout() {
-    await fetch("/api/admin/auth", { method: "DELETE" })
-    router.push("/admin/login")
+    await signOut({ callbackUrl: "/admin/login" })
   }
 
   if (loading) {

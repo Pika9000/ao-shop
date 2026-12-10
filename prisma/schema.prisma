@@ -49,18 +49,19 @@ enum Role {
 // User & Auth models
 model User {
   id            String    @id @default(cuid())
-  name          String? // dùng làm tên đăng nhập
+  name          String?
   email         String?   @unique
   emailVerified DateTime? @map("email_verified")
   image         String?
-  passwordHash String? @map("password_hash")
+  passwordHash  String?   @map("password_hash")
   role          Role      @default(USER)
-  
+
   accounts  Account[]
   sessions  Session[]
   orders    Order[]
   addresses Address[]
   cart      Cart?
+  favorites Favorite[]
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -125,23 +126,30 @@ model Category {
 }
 
 model Product {
-  id          String   @id @default(cuid())
+  id          String  @id @default(cuid())
   name        String
-  description String?  @db.Text
-  price       Decimal  @db.Decimal(12, 2)
-  imageUrl    String?  @map("image_url")
+  description String? @db.Text
+  price       Decimal @db.Decimal(12, 2)
   // shortcut: keeps stock_quantity on Product so existing admin/cart APIs stay working alongside ProductVariant
-  stockQuantity Int      @default(0) @map("stock_quantity")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  stockQuantity Int     @default(0) @map("stock_quantity")
 
-  categoryId String?   @map("category_id")
-  category   Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  // Thông tin giảm giá riêng của sản phẩm
+  salePercent Decimal?  @map("sale_percent") @db.Decimal(5, 2)
+  saleStartAt DateTime? @map("sale_start_at")
+  saleEndAt   DateTime? @map("sale_end_at")
 
-  variants ProductVariant[]
+  imageUrl   String?  @map("image_url")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+  categoryId String?  @map("category_id")
+
+  category  Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  variants  ProductVariant[]
+  favorites Favorite[]
 
   @@index([categoryId])
   @@index([name])
+  @@index([salePercent])
   @@map("products")
 }
 
@@ -163,6 +171,22 @@ model ProductVariant {
   @@unique([productId, size, color])
   @@index([productId])
   @@map("product_variants")
+}
+
+// Yêu thích
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  productId String   @map("product_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([userId])
+  @@index([productId])
+  @@map("favorites")
 }
 
 // Cart models

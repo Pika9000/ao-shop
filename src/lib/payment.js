@@ -1,7 +1,8 @@
 import crypto from "node:crypto"
-import { cookies } from "next/headers"
 import prisma from "./prisma"
-import { readCartCookie, buildCartData } from "./cart"
+import { getAdminAuth } from "./admin-auth"
+import { getAuthUserId } from "./get-auth-user"
+import { getMyCart } from "../services/cart.service"
 
 export function getVietQrConfig() {
   // shortcut: falls back to placeholder VietQR bank info when env vars are unset, configure real bank account in .env before production
@@ -60,9 +61,16 @@ export async function resolvePaymentOrder(rawOrderId) {
     }
   }
 
-  const raw = await readCartCookie()
-  const cart = await buildCartData(raw)
-  const amount = Math.round(Number(cart.totalAmount))
+  const userId = await getAuthUserId()
+  if (!userId) {
+    return {
+      error: "Vui lòng đăng nhập hoặc chọn đơn hàng để thanh toán",
+      code: "UNAUTHORIZED",
+      status: 401,
+    }
+  }
+  const cart = await getMyCart(userId)
+  const amount = Math.round(Number(cart?.subtotal ?? 0))
   if (!Number.isFinite(amount) || amount <= 0) {
     return {
       error: "Giỏ hàng đang trống hoặc chưa chọn đơn hàng",
@@ -187,8 +195,8 @@ export async function readOptionalJson(request) {
 }
 
 export async function isVietQrConfirmAuthorized(request) {
-  const cookieStore = await cookies()
-  if (cookieStore.get("admin_session")?.value === "authenticated") {
+  const admin = await getAdminAuth()
+  if (admin.user) {
     return true
   }
   const configuredSecret = process.env.VIETQR_WEBHOOK_SECRET

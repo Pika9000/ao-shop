@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import crypto from "node:crypto"
+import bcrypt from "bcryptjs"
 import { PrismaClient } from "@prisma/client"
 
 const BASE = "http://localhost:3000"
@@ -32,6 +33,30 @@ async function req(path, options = {}) {
   return { status: res.status, json, text }
 }
 
+async function loginNextAuth(email, password) {
+  jar.clear()
+  const csrf = await req("/api/auth/csrf")
+  assert.equal(csrf.status, 200)
+  const body = new URLSearchParams({
+    csrfToken: csrf.json.csrfToken,
+    email,
+    password,
+    callbackUrl: BASE,
+    json: "true",
+  })
+  const res = await fetch(`${BASE}/api/auth/callback/credentials`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      cookie: [...jar.entries()].map(([k, v]) => `${k}=${v}`).join("; "),
+    },
+    body,
+    redirect: "manual",
+  })
+  saveCookies(res)
+  assert.ok(res.status === 200 || res.status === 302, `NextAuth login failed: ${res.status}`)
+}
+
 function signCallback(payload) {
   const raw =
     `accessKey=${ACCESS_KEY}` +
@@ -51,19 +76,46 @@ function signCallback(payload) {
 }
 
 const prisma = new PrismaClient()
-let tempUser = null
+let tempAdmin = null
+let tempVariant = null
+let tempProductCreated = null
 const tempOrderIds = []
 
 try {
-  const product = await prisma.product.findFirst()
-  assert.ok(product, "Cần ít nhất 1 sản phẩm trong DB để test")
+  let product = await prisma.product.findFirst()
+  if (!product) {
+    tempProductCreated = await prisma.product.create({
+      data: { name: "Áo Test Payment", price: 150000, stockQuantity: 20 },
+    })
+    product = tempProductCreated
+  }
 
-  tempUser = await prisma.user.create({
-    data: { name: "Test Payment", email: `paytest_${Date.now()}@example.com` },
+  const password = "Password123!"
+  const passwordHash = await bcrypt.hash(password, 10)
+  tempAdmin = await prisma.user.create({
+    data: {
+      name: "Admin Test Payment",
+      email: `payadmin_${Date.now()}@example.com`,
+      passwordHash,
+      role: "ADMIN",
+      emailVerified: new Date(),
+    },
   })
+
+  tempVariant = await prisma.productVariant.create({
+    data: {
+      productId: product.id,
+      size: "M",
+      color: "Test",
+      sku: `SKU-PAY-${Date.now()}`,
+      stockQuantity: 10,
+      price: Number(product.price),
+    },
+  })
+
   const orderVietQr = await prisma.order.create({
     data: {
-      userId: tempUser.id,
+      userId: tempAdmin.id,
       totalAmount: Number(product.price),
       status: "PENDING",
       paymentMethod: "VIETQR",
@@ -72,7 +124,7 @@ try {
   })
   const orderMomo = await prisma.order.create({
     data: {
-      userId: tempUser.id,
+      userId: tempAdmin.id,
       totalAmount: Number(product.price),
       status: "PENDING",
       paymentMethod: "MOMO",
@@ -81,11 +133,14 @@ try {
   })
   tempOrderIds.push(orderVietQr.id, orderMomo.id)
 
-  // Đảm bảo giỏ trống trước khi bắt đầu
-  await req("/api/cart", { method: "DELETE" })
-
-  // 1. VietQR generate
+  // 1. VietQR generate (chưa đăng nhập -> 401; order không tồn tại -> 404; có giỏ DB -> 200)
   let r = await req("/api/payments/vietqr/generate", { method: "POST" })
+  assert.equal(r.status, 401)
+  assert.equal(r.json.code, "UNAUTHORIZED")
+
+  await loginNextAuth(tempAdmin.email, password)
+
+  r = await req("/api/payments/vietqr/generate", { method: "POST" })
   assert.equal(r.status, 400)
   assert.equal(r.json.code, "INVALID_ORDER_PAYMENT")
 
@@ -96,18 +151,21 @@ try {
   })
   assert.equal(r.status, 404)
 
-  await req("/api/cart/items", {
+  const addCart = await req("/api/cart", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ productId: product.id, quantity: 1 }),
+    body: JSON.stringify({ variantId: tempVariant.id, quantity: 1 }),
   })
+  assert.equal(addCart.status, 201, `Add DB cart failed: ${addCart.text}`)
 
   r = await req("/api/payments/vietqr/generate", { method: "POST" })
   assert.equal(r.status, 200)
   assert.match(r.json.data.qrUrl, /^https:\/\/img\.vietqr\.io\/image\//)
   assert.equal(r.json.data.amount, Math.round(Number(product.price)))
 
-  // 2. VietQR confirm
+  // 2. VietQR confirm (chưa đăng nhập -> 401; ADMIN NextAuth -> 200; xác nhận lại -> 400)
+  const savedJar = new Map(jar)
+  jar.clear()
   r = await req("/api/payments/vietqr/confirm", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -115,15 +173,7 @@ try {
   })
   assert.equal(r.status, 401)
 
-  const loginRes = await req("/api/admin/auth", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      username: process.env.ADMIN_USERNAME || "admin",
-      password: process.env.ADMIN_PASSWORD || "admin123",
-    }),
-  })
-  assert.equal(loginRes.status, 200)
+  for (const [k, v] of savedJar.entries()) jar.set(k, v)
 
   r = await req("/api/payments/vietqr/confirm", {
     method: "POST",
@@ -236,17 +286,24 @@ try {
   assert.equal(r.status, 200)
   assert.equal(r.json.data.paymentStatus, "SUCCESS")
 
-  // Giỏ hàng phải được xóa sạch sau verify thành công từ giỏ
+  // Giỏ hàng DB phải được xóa sạch sau verify thành công từ giỏ
   r = await req("/api/cart")
-  assert.equal(r.json.data.totalQuantity, 0)
+  assert.equal(r.status, 200)
+  assert.equal(r.json.data.totalItems, 0)
 
   console.log("ALL VIETQR & MOMO PAYMENT API CHECKS PASSED")
 } finally {
   if (tempOrderIds.length > 0) {
     await prisma.order.deleteMany({ where: { id: { in: tempOrderIds } } })
   }
-  if (tempUser) {
-    await prisma.user.delete({ where: { id: tempUser.id } }).catch(() => {})
+  if (tempVariant) {
+    await prisma.productVariant.delete({ where: { id: tempVariant.id } }).catch(() => {})
+  }
+  if (tempProductCreated) {
+    await prisma.product.delete({ where: { id: tempProductCreated.id } }).catch(() => {})
+  }
+  if (tempAdmin) {
+    await prisma.user.delete({ where: { id: tempAdmin.id } }).catch(() => {})
   }
   await prisma.$disconnect()
 }

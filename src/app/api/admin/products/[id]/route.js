@@ -1,19 +1,10 @@
-import { cookies } from "next/headers"
 import { revalidatePath } from "next/cache"
 import prisma from "../../../../../lib/prisma"
-
-async function checkAdmin() {
-  const cookieStore = await cookies()
-  return cookieStore.get("admin_session")?.value === "authenticated"
-}
+import { requireAdmin } from "../../../../../lib/admin-auth"
 
 export async function PUT(request, ctx) {
-  if (!(await checkAdmin())) {
-    return Response.json(
-      { success: false, error: "Chưa đăng nhập quyền Admin" },
-      { status: 401 }
-    )
-  }
+  const authError = await requireAdmin()
+  if (authError) return authError
 
   try {
     const { id } = await ctx.params
@@ -55,12 +46,8 @@ export async function PUT(request, ctx) {
 }
 
 export async function DELETE(_request, ctx) {
-  if (!(await checkAdmin())) {
-    return Response.json(
-      { success: false, error: "Chưa đăng nhập quyền Admin" },
-      { status: 401 }
-    )
-  }
+  const authError = await requireAdmin()
+  if (authError) return authError
 
   try {
     const { id } = await ctx.params

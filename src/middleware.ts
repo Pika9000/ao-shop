@@ -1,45 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
-import { jwtVerify } from "jose";
-
-function getJwtSecret(): Uint8Array | null {
-  const secret = process.env.JWT_SECRET;
-
-  if (!secret || secret.length < 32) {
-    return null;
-  }
-
-  return new TextEncoder().encode(secret);
-}
+import { getToken } from "next-auth/jwt";
 
 export async function middleware(request: NextRequest) {
-  const token = request.cookies.get("auth_token")?.value;
-  const secret = getJwtSecret();
+  const token = await getToken({
+    req: request,
+    secret: process.env.NEXTAUTH_SECRET,
+  });
 
-  const isAuthenticated = await (async () => {
-    if (!token || !secret) {
-      return false;
-    }
-
-    try {
-      await jwtVerify(token, secret, {
-        algorithms: ["HS256"],
-      });
-
-      return true;
-    } catch {
-      return false;
-    }
-  })();
-
-  if (isAuthenticated) {
+  // Đã đăng nhập
+  if (token) {
     return NextResponse.next();
   }
 
+  // Chưa đăng nhập
   const loginUrl = new URL("/login", request.url);
 
   loginUrl.searchParams.set(
     "callbackUrl",
-    request.nextUrl.pathname + request.nextUrl.search
+    request.nextUrl.pathname + request.nextUrl.search,
   );
 
   return NextResponse.redirect(loginUrl);
