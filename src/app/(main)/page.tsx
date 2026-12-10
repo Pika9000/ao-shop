@@ -3,15 +3,15 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import "./style.css";
+
 import Swiper from "swiper";
 import { Pagination, Autoplay } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/pagination";
+
 import ProductSection from "@/components/ProductSection";
 
-// ==============================
 // TYPES
-// ==============================
 
 interface VoucherItem {
   id: string;
@@ -45,24 +45,13 @@ interface ProductItem {
   [key: string]: any;
 }
 
-// ==============================
 // HELPER FUNCTIONS
-// ==============================
 
-// Lấy danh sách sản phẩm từ nhiều dạng response API
+// Lấy danh sách sản phẩm từ API
 function extractProducts(result: any): any[] {
-  if (Array.isArray(result)) {
-    return result;
-  }
-
-  if (Array.isArray(result?.data)) {
-    return result.data;
-  }
-
-  if (Array.isArray(result?.products)) {
-    return result.products;
-  }
-
+  if (Array.isArray(result)) return result;
+  if (Array.isArray(result?.data)) return result.data;
+  if (Array.isArray(result?.products)) return result.products;
   return [];
 }
 
@@ -72,27 +61,33 @@ function normalizeProducts(products: any[]): ProductItem[] {
     const pricing = item.minVariantPricing ?? item.pricing;
 
     const originalPrice = Number(
-      pricing?.originalPrice ?? item.originalPrice ?? item.price ?? 0,
+      pricing?.originalPrice ??
+      item.originalPrice ??
+      item.price ??
+      0
     );
 
     const finalPrice = Number(
       pricing?.finalPrice ??
-        item.finalPrice ??
-        item.minVariantPrice ??
-        item.price ??
-        0,
+      item.finalPrice ??
+      item.minVariantPrice ??
+      item.price ??
+      0
     );
 
     const discountPercent = Number(
       pricing?.discountPercent ??
-        item.salePercent ??
-        (originalPrice > finalPrice && originalPrice > 0
-          ? Math.round(((originalPrice - finalPrice) / originalPrice) * 100)
-          : 0),
+      item.salePercent ??
+      (originalPrice > finalPrice && originalPrice > 0
+        ? Math.round(
+            ((originalPrice - finalPrice) / originalPrice) * 100
+          )
+        : 0)
     );
 
     const isSale =
-      item.isSale === true || (originalPrice > 0 && finalPrice < originalPrice);
+      item.isSale === true ||
+      (originalPrice > 0 && finalPrice < originalPrice);
 
     return {
       ...item,
@@ -106,41 +101,49 @@ function normalizeProducts(products: any[]): ProductItem[] {
   });
 }
 
-// Kiểm tra sản phẩm có đang SALE hay không
+// Kiểm tra sản phẩm đang SALE
 function isSaleProduct(product: ProductItem): boolean {
-  const originalPrice = Number(product.originalPrice ?? product.price ?? 0);
+  const originalPrice = Number(
+    product.originalPrice ?? product.price ?? 0
+  );
 
-  const finalPrice = Number(product.finalPrice ?? product.price ?? 0);
+  const finalPrice = Number(
+    product.finalPrice ?? product.price ?? 0
+  );
 
   return (
-    product.isSale === true || (originalPrice > 0 && finalPrice < originalPrice)
+    product.isSale === true ||
+    (originalPrice > 0 && finalPrice < originalPrice)
   );
 }
 
 // Lọc sản phẩm không SALE
-function filterNonSaleProducts(products: ProductItem[]): ProductItem[] {
+function filterNonSaleProducts(
+  products: ProductItem[]
+): ProductItem[] {
   return products.filter((product) => !isSaleProduct(product));
 }
 
-// Lọc sản phẩm không trùng ID với danh sách đã có
+// Loại bỏ sản phẩm trùng ID
 function removeDuplicateProducts(
   products: ProductItem[],
-  excludedIds: Set<string>,
+  excludedIds: Set<string>
 ): ProductItem[] {
-  return products.filter((product) => !excludedIds.has(product.id));
+  return products.filter(
+    (product) => !excludedIds.has(product.id)
+  );
 }
 
-// Bổ sung sản phẩm từ danh sách dự phòng
+// Bổ sung sản phẩm nếu danh sách chưa đủ
 function fillMissingProducts(
   mainProducts: ProductItem[],
   backupProducts: ProductItem[],
   excludedIds: Set<string>,
-  limit = 8,
+  limit = 8
 ): ProductItem[] {
   const result: ProductItem[] = [];
   const usedIds = new Set(excludedIds);
 
-  // Ưu tiên sản phẩm từ danh sách chính
   for (const product of mainProducts) {
     if (result.length >= limit) break;
 
@@ -150,7 +153,6 @@ function fillMissingProducts(
     }
   }
 
-  // Nếu chưa đủ thì lấy từ danh sách dự phòng
   for (const product of backupProducts) {
     if (result.length >= limit) break;
 
@@ -163,10 +165,13 @@ function fillMissingProducts(
   return result;
 }
 
-// Định dạng voucher từ API
-function normalizeVouchers(vouchers: ApiVoucher[]): VoucherItem[] {
+// Chuẩn hóa voucher
+function normalizeVouchers(
+  vouchers: ApiVoucher[]
+): VoucherItem[] {
   return vouchers.slice(0, 6).map((voucher) => {
-    const isPercent = voucher.discountType === "PERCENTAGE";
+    const isPercent =
+      voucher.discountType === "PERCENTAGE";
 
     return {
       id: voucher.id,
@@ -174,12 +179,14 @@ function normalizeVouchers(vouchers: ApiVoucher[]): VoucherItem[] {
 
       title: isPercent
         ? `GIẢM ${Number(voucher.discountValue)}%`
-        : `GIẢM ${Number(voucher.discountValue).toLocaleString("vi-VN")}Đ`,
+        : `GIẢM ${Number(
+            voucher.discountValue
+          ).toLocaleString("vi-VN")}Đ`,
 
       condition: voucher.minOrderValue
-        ? `Đơn tối thiểu ${Number(voucher.minOrderValue).toLocaleString(
-            "vi-VN",
-          )}đ`
+        ? `Đơn tối thiểu ${Number(
+            voucher.minOrderValue
+          ).toLocaleString("vi-VN")}đ`
         : "Áp dụng cho mọi đơn hàng",
 
       expiry: voucher.endDate
@@ -193,9 +200,7 @@ function normalizeVouchers(vouchers: ApiVoucher[]): VoucherItem[] {
   });
 }
 
-// ==============================
 // HOME COMPONENT
-// ==============================
 
 export default function Home() {
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
@@ -205,9 +210,7 @@ export default function Home() {
   const [bestSellers, setBestSellers] = useState<ProductItem[]>([]);
   const [saleProducts, setSaleProducts] = useState<ProductItem[]>([]);
 
-  // ==============================
   // 1. KHỞI TẠO SWIPER
-  // ==============================
 
   useEffect(() => {
     const swiper = new Swiper(".mySwiper", {
@@ -227,9 +230,7 @@ export default function Home() {
     };
   }, []);
 
-  // ==============================
-  // 2. LẤY DỮ LIỆU TRANG CHỦ
-  // ==============================
+  // 2. LẤY DỮ LIỆU TỪ API
 
   useEffect(() => {
     const controller = new AbortController();
@@ -251,26 +252,31 @@ export default function Home() {
         console.error("API KHÔNG TRẢ VỀ JSON:", {
           url,
           status: response.status,
-          statusText: response.statusText,
           response: text.slice(0, 500),
         });
 
-        throw new Error(`API ${url} trả về dữ liệu không phải JSON.`);
+        throw new Error(
+          `API ${url} trả về dữ liệu không phải JSON.`
+        );
       }
 
       if (!response.ok) {
-        throw new Error(result.message || `Lỗi API ${url}: ${response.status}`);
+        throw new Error(
+          result.message || `Lỗi API: ${response.status}`
+        );
       }
 
       return result;
     }
 
-    // Mỗi API được xử lý riêng
     async function fetchSafe(url: string) {
       try {
         return await fetchJson(url);
       } catch (error) {
-        if (error instanceof Error && error.name === "AbortError") {
+        if (
+          error instanceof Error &&
+          error.name === "AbortError"
+        ) {
           throw error;
         }
 
@@ -281,115 +287,116 @@ export default function Home() {
 
     async function fetchHomeData() {
       try {
-        const [voucherResult, newestResult, bestSellerResult, saleResult] =
-          await Promise.all([
-            fetchSafe("/api/voucher/home"),
-
-            // NEW ARRIVALS
-            fetchSafe("/api/products?page=1&limit=30&sortBy=newest"),
-
-            // BEST SELLERS
-            fetchSafe("/api/products?page=1&limit=30&sortBy=best_selling"),
-
-            // SALE
-            fetchSafe("/api/products/sale?page=1&limit=30&sortBy=newest"),
-          ]);
+        const [
+          voucherResult,
+          newestResult,
+          bestSellerResult,
+          saleResult,
+        ] = await Promise.all([
+          fetchSafe("/api/voucher/home"),
+          fetchSafe(
+            "/api/products?page=1&limit=30&sortBy=newest"
+          ),
+          fetchSafe(
+            "/api/products?page=1&limit=30&sortBy=best_selling"
+          ),
+          fetchSafe(
+            "/api/products/sale?page=1&limit=30&sortBy=newest"
+          ),
+        ]);
 
         if (controller.signal.aborted) return;
 
-        // ==========================
-        // 1. VOUCHER
-        // ==========================
-
-        const rawVouchers: ApiVoucher[] = Array.isArray(voucherResult?.vouchers)
+        // VOUCHER
+        const rawVouchers: ApiVoucher[] = Array.isArray(
+          voucherResult?.vouchers
+        )
           ? voucherResult.vouchers
           : [];
 
         setVouchers(normalizeVouchers(rawVouchers));
 
-        // ==========================
-        // 2. CHUẨN BỊ DỮ LIỆU
-        // ==========================
-
-        const newestProducts = normalizeProducts(extractProducts(newestResult));
-
-        const bestSellerProducts = normalizeProducts(
-          extractProducts(bestSellerResult),
+        // CHUẨN BỊ SẢN PHẨM
+        const newestProducts = normalizeProducts(
+          extractProducts(newestResult)
         );
 
-        const saleProductList = normalizeProducts(extractProducts(saleResult));
+        const bestSellerProducts = normalizeProducts(
+          extractProducts(bestSellerResult)
+        );
 
-        // ==========================
-        // 3. NEW ARRIVALS
-        // ==========================
+        const saleProductList = normalizeProducts(
+          extractProducts(saleResult)
+        );
 
-        // Chỉ lấy sản phẩm mới nhất không SALE
-        const newestNonSale = filterNonSaleProducts(newestProducts);
+        // NEW ARRIVALS
+        const newestNonSale =
+          filterNonSaleProducts(newestProducts);
 
-        const finalNewArrivals = newestNonSale.slice(0, 8);
+        const finalNewArrivals =
+          newestNonSale.slice(0, 8);
 
         setNewArrivals(finalNewArrivals);
 
-        // Lưu ID sản phẩm NEW ARRIVALS
         const newestIds = new Set(
-          finalNewArrivals.map((product) => product.id),
+          finalNewArrivals.map((product) => product.id)
         );
 
-        // ==========================
-        // 4. BEST SELLERS
-        // ==========================
-
-        // Không SALE và không trùng NEW ARRIVALS
-        const bestSellerNonSale = filterNonSaleProducts(bestSellerProducts);
+        // BEST SELLERS
+        const bestSellerNonSale =
+          filterNonSaleProducts(bestSellerProducts);
 
         const bestSellerUnique = removeDuplicateProducts(
           bestSellerNonSale,
-          newestIds,
+          newestIds
         );
 
-        // Danh sách dự phòng cũng phải không SALE
-        // và không trùng NEW ARRIVALS
-        const newestBackup = removeDuplicateProducts(newestNonSale, newestIds);
+        const newestBackup = removeDuplicateProducts(
+          newestNonSale,
+          newestIds
+        );
 
         const finalBestSellers = fillMissingProducts(
           bestSellerUnique,
           newestBackup,
           newestIds,
-          8,
+          8
         );
 
         setBestSellers(finalBestSellers);
 
-        // Lưu ID sản phẩm BEST SELLERS
         const bestSellerIds = new Set(
-          finalBestSellers.map((product) => product.id),
+          finalBestSellers.map((product) => product.id)
         );
 
-        // ==========================
-        // 5. SALE
-        // ==========================
+        // SALE
+        const actualSaleProducts =
+          saleProductList.filter(isSaleProduct);
 
-        // Chỉ lấy sản phẩm đang SALE
-        const actualSaleProducts = saleProductList.filter((product) =>
-          isSaleProduct(product),
-        );
-
-        // Loại sản phẩm đã xuất hiện trong NEW ARRIVALS
-        // và BEST SELLERS
-        const excludedSaleIds = new Set([...newestIds, ...bestSellerIds]);
+        const excludedSaleIds = new Set([
+          ...newestIds,
+          ...bestSellerIds,
+        ]);
 
         const uniqueSaleProducts = removeDuplicateProducts(
           actualSaleProducts,
-          excludedSaleIds,
+          excludedSaleIds
         );
 
         setSaleProducts(uniqueSaleProducts.slice(0, 8));
+
       } catch (error) {
-        if (error instanceof Error && error.name === "AbortError") {
+        if (
+          error instanceof Error &&
+          error.name === "AbortError"
+        ) {
           return;
         }
 
-        console.error("Lỗi tải dữ liệu trang chủ:", error);
+        console.error(
+          "Lỗi tải dữ liệu trang chủ:",
+          error
+        );
       }
     }
 
@@ -400,44 +407,57 @@ export default function Home() {
     };
   }, []);
 
-  // ==============================
   // 3. SAO CHÉP MÃ VOUCHER
-  // ==============================
 
   const handleCopyCode = async (code: string) => {
     try {
       await navigator.clipboard.writeText(code);
+
       setCopiedCode(code);
 
       setTimeout(() => {
         setCopiedCode(null);
       }, 2000);
     } catch (error) {
-      console.error("Không thể sao chép voucher:", error);
+      console.error(
+        "Không thể sao chép voucher:",
+        error
+      );
     }
   };
 
-  // ==============================
   // 4. GIAO DIỆN
-  // ==============================
 
   return (
-    <>
+    <div className="HomePage">
+
       {/* 1. ẢNH BANNER LỚN */}
+
       <div className="section-banner">
         <div className="swiper mySwiper">
           <div className="swiper-wrapper">
+
             <div className="swiper-slide">
-              <img src="/images/banner-0.png" alt="Banner khuyến mãi 1" />
+              <img
+                src="/images/banner-0.png"
+                alt="Banner khuyến mãi 1"
+              />
             </div>
 
             <div className="swiper-slide">
-              <img src="/images/banner-1.png" alt="Banner khuyến mãi 2" />
+              <img
+                src="/images/banner-1.png"
+                alt="Banner khuyến mãi 2"
+              />
             </div>
 
             <div className="swiper-slide">
-              <img src="/images/banner-2.png" alt="Banner khuyến mãi 3" />
+              <img
+                src="/images/banner-2.png"
+                alt="Banner khuyến mãi 3"
+              />
             </div>
+
           </div>
 
           <div className="swiper-pagination"></div>
@@ -445,8 +465,10 @@ export default function Home() {
       </div>
 
       {/* 2. MÃ KHUYẾN MÃI */}
+
       <div className="section-one">
         <div className="container">
+
           <div className="row">
             <div className="col-12">
               <h2 className="inner-header">VOUCHER</h2>
@@ -454,16 +476,27 @@ export default function Home() {
           </div>
 
           <div className="row">
+
             {vouchers.map((voucher) => (
-              <div key={voucher.id} className="col-xl-4 col-lg-6 col-md-6">
+              <div
+                key={voucher.id}
+                className="col-xl-4 col-lg-6 col-md-6"
+              >
                 <div className="inner-wrap">
+
                   <div className="inner-left">
-                    <img src="/images/box-1.png" alt="Ảnh hộp quà" />
+                    <img
+                      src="/images/box-1.png"
+                      alt="Ảnh hộp quà"
+                    />
                   </div>
 
                   <div className="inner-right">
+
                     <div className="box-top">
-                      <h4 className="header-box">{voucher.title}</h4>
+                      <h4 className="header-box">
+                        {voucher.title}
+                      </h4>
 
                       <p className="desc">
                         {voucher.condition}
@@ -473,6 +506,7 @@ export default function Home() {
                     </div>
 
                     <div className="box-bot">
+
                       <Link
                         href="#"
                         className="link-voucher"
@@ -482,6 +516,8 @@ export default function Home() {
                       >
                         Chi tiết
                       </Link>
+
+                      {/* MODAL VOUCHER */}
 
                       <div
                         className="modal fade"
@@ -494,6 +530,7 @@ export default function Home() {
                       >
                         <div className="modal-dialog">
                           <div className="modal-content">
+
                             <div className="modal-header">
                               <h1
                                 className="modal-title fs-5"
@@ -519,6 +556,7 @@ export default function Home() {
                             </div>
 
                             <div className="modal-footer">
+
                               <button
                                 type="button"
                                 className="btn btn-secondary"
@@ -530,12 +568,15 @@ export default function Home() {
                               <button
                                 type="button"
                                 className="btn btn-primary"
-                                onClick={() => handleCopyCode(voucher.code)}
+                                onClick={() =>
+                                  handleCopyCode(voucher.code)
+                                }
                               >
                                 {copiedCode === voucher.code
                                   ? "Đã chép"
                                   : "Sao chép"}
                               </button>
+
                             </div>
                           </div>
                         </div>
@@ -544,10 +585,15 @@ export default function Home() {
                       <button
                         type="button"
                         className="btn btn-primary"
-                        onClick={() => handleCopyCode(voucher.code)}
+                        onClick={() =>
+                          handleCopyCode(voucher.code)
+                        }
                       >
-                        {copiedCode === voucher.code ? "Đã chép" : "Sao chép"}
+                        {copiedCode === voucher.code
+                          ? "Đã chép"
+                          : "Sao chép"}
                       </button>
+
                     </div>
                   </div>
                 </div>
@@ -559,11 +605,13 @@ export default function Home() {
                 <p>Hiện chưa có voucher khả dụng.</p>
               </div>
             )}
+
           </div>
         </div>
       </div>
 
-      {/* 3. NEW ARRIVALS */}
+      {/* 3. KHU VỰC HÀNG MỚI VỀ */}
+
       <ProductSection
         title="NEW ARRIVALS"
         subtitle="Hãy tạo nên phong cách riêng của bạn"
@@ -571,17 +619,22 @@ export default function Home() {
       />
 
       {/* BANNER 2 */}
+
       <div className="section-three">
         <div className="container">
           <div className="inner-wrap">
             <Link href="#">
-              <img src="/images/banner-1.png" alt="Ảnh banner" />
+              <img
+                src="/images/banner-1.png"
+                alt="Ảnh banner"
+              />
             </Link>
           </div>
         </div>
       </div>
 
-      {/* 4. BEST SELLERS */}
+      {/* 4. KHU VỰC BÁN CHẠY NHẤT */}
+
       <ProductSection
         title="BEST SELLERS"
         subtitle="Những thiết kế được yêu thích nhất tuần qua"
@@ -589,22 +642,28 @@ export default function Home() {
       />
 
       {/* BANNER 3 */}
+
       <div className="section-three">
         <div className="container">
           <div className="inner-wrap">
             <Link href="#">
-              <img src="/images/banner-0.png" alt="Ảnh banner" />
+              <img
+                src="/images/banner-0.png"
+                alt="Ảnh banner"
+              />
             </Link>
           </div>
         </div>
       </div>
 
-      {/* 5. SALE */}
+      {/* 5. KHU VỰC SALE */}
+
       <ProductSection
         title="SALE"
-        subtitle="Ưu đãi có hạn — nhanh tay sở hữu"
+        subtitle="Những thiết kế được SALE"
         products={saleProducts}
       />
-    </>
+
+    </div>
   );
 }

@@ -148,6 +148,7 @@ export default function BuyNowPage() {
   const [vouchers, setVouchers] = useState<Voucher[]>([]);
   const [loadingVouchers, setLoadingVouchers] = useState(false);
   const [voucherError, setVoucherError] = useState("");
+  const [voucherCodeInput, setVoucherCodeInput] = useState("");
   const [appliedVoucher, setAppliedVoucher] = useState<AppliedVoucher | null>(
     null,
   );
@@ -164,9 +165,7 @@ export default function BuyNowPage() {
   // Phí vận chuyển hiện tại.
   const shippingFee = 0;
 
-  // =====================================================
   // 1. LẤY DANH SÁCH ĐỊA CHỈ
-  // =====================================================
 
   const fetchMyAddresses = async (): Promise<Address[]> => {
     const response = await fetch("/api/addresses", {
@@ -187,9 +186,7 @@ export default function BuyNowPage() {
     return addressData;
   };
 
-  // =====================================================
   // 2. LẤY DỮ LIỆU THANH TOÁN
-  // =====================================================
 
   const fetchCheckoutData = useCallback(async () => {
     try {
@@ -237,9 +234,7 @@ export default function BuyNowPage() {
 
       setSelectedAddressId(initialAddress?.id ?? "");
 
-      // =================================================
       // TRƯỜNG HỢP 1: MUA NGAY
-      // =================================================
 
       if (isDirectCheckout) {
         if (!productId || !variantId) {
@@ -349,9 +344,7 @@ export default function BuyNowPage() {
         return;
       }
 
-      // =================================================
       // TRƯỜNG HỢP 2: THANH TOÁN TỪ GIỎ HÀNG
-      // =================================================
 
       const cartData: CartData = checkoutResult.data;
 
@@ -411,9 +404,7 @@ export default function BuyNowPage() {
     fetchCheckoutData();
   }, [fetchCheckoutData]);
 
-  // =====================================================
   // 3. TÍNH TOÁN TỔNG TIỀN
-  // =====================================================
 
   const orderTotal = Number(cart?.subtotal ?? 0);
 
@@ -430,9 +421,7 @@ export default function BuyNowPage() {
     (address) => address.id === selectedAddressId,
   );
 
-  // =====================================================
   // 4. MỞ MODAL ĐỊA CHỈ
-  // =====================================================
 
   const openAddressFormModal = async () => {
     const bootstrap = await import("bootstrap");
@@ -444,9 +433,7 @@ export default function BuyNowPage() {
     }
   };
 
-  // =====================================================
   // 5. THÊM ĐỊA CHỈ MỚI
-  // =====================================================
 
   const handleOpenAddAddress = async () => {
     setEditingAddressId(null);
@@ -456,9 +443,7 @@ export default function BuyNowPage() {
     await openAddressFormModal();
   };
 
-  // =====================================================
   // 6. CẬP NHẬT ĐỊA CHỈ
-  // =====================================================
 
   const handleEditAddress = async (address: Address) => {
     setEditingAddressId(address.id);
@@ -503,9 +488,7 @@ export default function BuyNowPage() {
     }
   };
 
-  // =====================================================
   // 7. LƯU ĐỊA CHỈ
-  // =====================================================
 
   const handleSaveAddress = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -586,9 +569,7 @@ export default function BuyNowPage() {
     }
   };
 
-  // =====================================================
   // 8. CHỌN ĐỊA CHỈ NHẬN HÀNG
-  // =====================================================
 
   const handleSelectAddress = async (addressId: string) => {
     setSelectedAddressId(addressId);
@@ -602,9 +583,7 @@ export default function BuyNowPage() {
     }
   };
 
-  // =====================================================
   // 9. LẤY DANH SÁCH VOUCHER
-  // =====================================================
 
   const fetchVouchers = async () => {
     if (!cart) return;
@@ -639,13 +618,20 @@ export default function BuyNowPage() {
     }
   };
 
-  // =====================================================
   // 10. ÁP DỤNG VOUCHER
-  // =====================================================
 
   const handleApplyVoucher = async (code: string) => {
+    const trimmedCode = code.trim();
+
+    if (!trimmedCode) {
+      setVoucherError("Vui lòng nhập mã voucher.");
+      return;
+    }
+
+    if (applyingCode) return;
+
     try {
-      setApplyingCode(code);
+      setApplyingCode(trimmedCode);
       setVoucherError("");
 
       const response = await fetch("/api/vouchers/apply", {
@@ -654,7 +640,7 @@ export default function BuyNowPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          code,
+          code: trimmedCode,
           orderTotal,
         }),
       });
@@ -662,7 +648,7 @@ export default function BuyNowPage() {
       const data = await response.json();
 
       if (!response.ok || !data.success) {
-        throw new Error(data.message || "Không thể áp dụng voucher.");
+        throw new Error(data.message || "Mã voucher không hợp lệ.");
       }
 
       setAppliedVoucher({
@@ -671,6 +657,8 @@ export default function BuyNowPage() {
         discountAmount: Number(data.discountAmount),
         finalTotal: Number(data.finalTotal),
       });
+
+      setVoucherCodeInput(data.code);
 
       const bootstrap = await import("bootstrap");
 
@@ -690,18 +678,15 @@ export default function BuyNowPage() {
     }
   };
 
-  // =====================================================
   // 11. BỎ VOUCHER
-  // =====================================================
 
   const handleRemoveVoucher = () => {
     setAppliedVoucher(null);
+    setVoucherCodeInput("");
     setVoucherError("");
   };
 
-  // =====================================================
   // 12. TẠO ĐƠN HÀNG
-  // =====================================================
 
   const handleCreateOrder = async () => {
     if (submittingOrder || orderSuccess) return;
@@ -776,9 +761,7 @@ export default function BuyNowPage() {
     }
   };
 
-  // =====================================================
   // 13. TRẠNG THÁI TẢI DỮ LIỆU
-  // =====================================================
 
   if (loading) {
     return (
@@ -832,9 +815,7 @@ export default function BuyNowPage() {
     );
   }
 
-  // =====================================================
   // 14. GIAO DIỆN THANH TOÁN
-  // =====================================================
 
   return (
     <div className="BuyNowPage">
@@ -1287,6 +1268,42 @@ export default function BuyNowPage() {
                 </button>
               </div>
 
+              {/* Nhập mã voucher */}
+              <div className="inner-voucher-input">
+                <input
+                  type="text"
+                  value={voucherCodeInput}
+                  onChange={(event) => {
+                    setVoucherCodeInput(event.target.value);
+                    setVoucherError("");
+                  }}
+                  placeholder="Nhập mã voucher..."
+                  disabled={!!appliedVoucher || applyingCode !== ""}
+                />
+
+                <button
+                  type="button"
+                  onClick={() => handleApplyVoucher(voucherCodeInput)}
+                  disabled={
+                    !!appliedVoucher ||
+                    applyingCode !== "" ||
+                    !voucherCodeInput.trim()
+                  }
+                >
+                  {applyingCode
+                    ? "Đang áp dụng..."
+                    : appliedVoucher
+                      ? "Đã áp dụng"
+                      : "Áp dụng"}
+                </button>
+              </div>
+
+              {/* Lỗi voucher */}
+              {voucherError && (
+                <div className="inner-voucher-error">{voucherError}</div>
+              )}
+
+              {/* Voucher đã áp dụng */}
               {appliedVoucher && (
                 <div className="inner-voucher-applied">
                   <div className="inner-voucher-applied-info">

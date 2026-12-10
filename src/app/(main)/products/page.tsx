@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import "./product.css";
+
 import ProductSection from "@/components/ProductSection";
 import type { ProductCardData } from "@/components/ProductCard";
 
+// Kiểu dữ liệu sản phẩm từ API
 interface ProductApiItem {
   id: string;
   name: string;
@@ -14,6 +16,7 @@ interface ProductApiItem {
   description?: string | null;
 }
 
+// Kiểu dữ liệu phân trang
 interface Pagination {
   page: number;
   limit: number;
@@ -23,6 +26,7 @@ interface Pagination {
   hasPreviousPage: boolean;
 }
 
+// Kiểu dữ liệu API trả về
 interface ProductApiResponse {
   success: boolean;
   data: ProductApiItem[];
@@ -30,6 +34,7 @@ interface ProductApiResponse {
   message?: string;
 }
 
+// Danh mục sản phẩm
 const CATEGORIES = [
   { label: "TẤT CẢ", value: "" },
   { label: "ÁO POLO", value: "ao-polo" },
@@ -39,6 +44,7 @@ const CATEGORIES = [
   { label: "ÁO THUN", value: "ao-thun" },
 ];
 
+// Các lựa chọn sắp xếp được API hỗ trợ
 const SORT_OPTIONS = [
   { label: "Mới nhất", value: "newest" },
   { label: "Giá thấp đến cao", value: "price_asc" },
@@ -46,18 +52,22 @@ const SORT_OPTIONS = [
 ];
 
 export default function ProductPage() {
+  // 1. Trạng thái danh mục và sắp xếp
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedSort, setSelectedSort] = useState("newest");
 
+  // 2. Danh sách sản phẩm
   const [products, setProducts] = useState<ProductCardData[]>([]);
+
+  // 3. Trạng thái tải dữ liệu và lỗi
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Trạng thái phân trang
+  // 4. Trạng thái phân trang
   const [currentPage, setCurrentPage] = useState(1);
   const [pagination, setPagination] = useState<Pagination | null>(null);
 
-  // Lấy sản phẩm từ API
+  // 5. Lấy danh sách sản phẩm từ API
   useEffect(() => {
     const controller = new AbortController();
 
@@ -78,6 +88,7 @@ export default function ProductPage() {
 
         const response = await fetch(`/api/products?${params.toString()}`, {
           method: "GET",
+          cache: "no-store",
           signal: controller.signal,
         });
 
@@ -89,6 +100,7 @@ export default function ProductPage() {
           );
         }
 
+        // Chuyển dữ liệu API sang kiểu ProductCardData
         const formattedProducts: ProductCardData[] = result.data.map(
           (product) => ({
             id: product.id,
@@ -124,19 +136,19 @@ export default function ProductPage() {
     };
   }, [selectedCategory, selectedSort, currentPage]);
 
-  // Chuyển danh mục và quay về trang 1
+  // 6. Chọn danh mục và quay về trang 1
   const handleCategoryChange = (category: string) => {
     setSelectedCategory(category);
     setCurrentPage(1);
   };
 
-  // Chuyển kiểu sắp xếp và quay về trang 1
+  // 7. Chọn kiểu sắp xếp và quay về trang 1
   const handleSortChange = (sort: string) => {
     setSelectedSort(sort);
     setCurrentPage(1);
   };
 
-  // Chuyển trang
+  // 8. Chuyển trang
   const handlePageChange = (page: number) => {
     if (!pagination) return;
 
@@ -144,6 +156,7 @@ export default function ProductPage() {
 
     setCurrentPage(page);
 
+    // Cuộn về khu vực danh sách sản phẩm
     const section = document.querySelector(".section-three");
 
     if (section) {
@@ -156,7 +169,7 @@ export default function ProductPage() {
     }
   };
 
-  // Tạo danh sách số trang
+  // 9. Tạo danh sách số trang
   const getPageNumbers = () => {
     if (!pagination) return [];
 
@@ -211,19 +224,25 @@ export default function ProductPage() {
         </div>
       </div>
 
-      {/* Section 3: Danh mục và sản phẩm */}
+      {/* Section 3: Danh mục, sắp xếp và sản phẩm */}
       <div className="section-three">
         <div className="container-three">
           <div className="inner-wrap">
             {/* Thanh tab danh mục */}
-            <ul className="nav nav-underline inner-tabs">
+            <ul className="nav nav-underline inner-tabs" role="tablist">
               {CATEGORIES.map((category) => (
-                <li className="nav-item" key={category.value || "all"}>
+                <li
+                  className="nav-item"
+                  role="presentation"
+                  key={category.value || "all"}
+                >
                   <button
                     type="button"
                     className={`nav-link ${
                       selectedCategory === category.value ? "active" : ""
                     }`}
+                    role="tab"
+                    aria-selected={selectedCategory === category.value}
                     onClick={() => handleCategoryChange(category.value)}
                   >
                     {category.label}
@@ -275,7 +294,7 @@ export default function ProductPage() {
 
             {/* Danh sách sản phẩm */}
             <div className="tab-content inner-tab-content">
-              <div className="tab-pane fade show active">
+              <div className="tab-pane fade show active" role="tabpanel">
                 {loading ? (
                   <div className="text-center py-5">Đang tải sản phẩm...</div>
                 ) : error ? (
@@ -285,17 +304,7 @@ export default function ProductPage() {
                     Không tìm thấy sản phẩm trong danh mục này.
                   </div>
                 ) : (
-                  <ProductSection
-                    title={
-                      selectedCategory
-                        ? CATEGORIES.find(
-                            (category) => category.value === selectedCategory,
-                          )?.label || "SẢN PHẨM"
-                        : "TẤT CẢ SẢN PHẨM"
-                    }
-                    subtitle="Khám phá các sản phẩm của Q&N Store"
-                    products={products}
-                  />
+                  <ProductSection products={products} onlyGrid />
                 )}
               </div>
             </div>
@@ -304,10 +313,7 @@ export default function ProductPage() {
             {!loading && !error && pagination && pagination.totalPages > 1 && (
               <div className="product-pagination">
                 <div className="pagination-info">
-                  Hiển thị{" "}
-                  {pagination.total === 0
-                    ? 0
-                    : (currentPage - 1) * pagination.limit + 1}
+                  Hiển thị {(currentPage - 1) * pagination.limit + 1}
                   {" - "}
                   {Math.min(
                     currentPage * pagination.limit,

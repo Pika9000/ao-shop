@@ -3,11 +3,14 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+
 import { useFavorites } from "@/contexts/FavoriteContext";
 import { useCart } from "@/contexts/CartContext";
-import { useSession } from "next-auth/react";
+
 import "./ProductCard.css";
 
+// Kiểu dữ liệu sản phẩm lấy từ API
 export interface ProductCardData {
   id: string;
   name: string;
@@ -25,7 +28,6 @@ export interface ProductCardData {
   totalStock?: number;
   inStock?: boolean;
 
-  // Các phân loại của sản phẩm
   variants?: {
     id: string;
     size: string;
@@ -50,9 +52,23 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
   const displayImage =
     product.imageUrl || product.image || "/images/placeholder.png";
 
+  // Chuyển giá API thành số
+  const parsePrice = (value: number | string | undefined) => {
+    if (value === undefined || value === null || value === "") {
+      return NaN;
+    }
+
+    if (typeof value === "number") return value;
+
+    // Hỗ trợ giá dạng "350000" hoặc "350.000đ"
+    return Number(value.replace(/[^\d]/g, ""));
+  };
+
   // Giá sản phẩm
-  const originalPrice = Number(product.originalPrice ?? product.price);
-  const finalPrice = Number(product.finalPrice ?? product.price);
+  const originalPrice = parsePrice(product.originalPrice ?? product.price);
+
+  const finalPrice = parsePrice(product.finalPrice ?? product.price);
+
   const discountPercent = Number(product.salePercent ?? 0);
 
   const validOriginalPrice =
@@ -68,22 +84,22 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
     originalPrice > 0 &&
     finalPrice < originalPrice;
 
+  // Định dạng tiền Việt Nam
   const formatPrice = (price: number) => `${price.toLocaleString("vi-VN")}đ`;
+
+  // Trang chi tiết
+  const productDetailUrl = `/products/${product.id}`;
 
   // Thêm / bỏ yêu thích
   const handleToggleFavorite = async () => {
-    // Đang kiểm tra trạng thái đăng nhập
-    if (status === "loading") return;
+    if (status === "loading" || isPending) return;
 
-    // Chưa đăng nhập thì chuyển đến trang đăng nhập
     if (status === "unauthenticated") {
       router.push(
         `/login?callbackUrl=${encodeURIComponent(window.location.pathname)}`,
       );
       return;
     }
-
-    if (isPending) return;
 
     setIsPending(true);
 
@@ -102,23 +118,31 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
 
   // Thêm vào giỏ hàng
   const handleAddToCart = async () => {
-    if (isAdding) return;
+    if (isAdding || status === "loading") return;
+
+    // Giỏ hàng yêu cầu đăng nhập
+    if (status === "unauthenticated") {
+      router.push(
+        `/login?callbackUrl=${encodeURIComponent(window.location.pathname)}`,
+      );
+      return;
+    }
 
     const variants = product.variants ?? [];
 
-    // Chưa có thông tin biến thể thì chuyển đến trang chi tiết
+    // Không có biến thể: chuyển đến trang chi tiết
     if (variants.length === 0) {
-      router.push(`/products/${product.id}`);
+      router.push(productDetailUrl);
       return;
     }
 
-    // Sản phẩm có nhiều biến thể thì cần chọn size và màu
+    // Nhiều biến thể: cần chọn size và màu
     if (variants.length > 1) {
-      router.push(`/products/${product.id}`);
+      router.push(productDetailUrl);
       return;
     }
 
-    // Sản phẩm chỉ có một biến thể
+    // Chỉ có một biến thể
     const variant = variants[0];
 
     if (variant.stockQuantity <= 0) {
@@ -129,7 +153,7 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
     setIsAdding(true);
 
     try {
-      const success = await addToCart(variant.id, 1);
+      await addToCart(variant.id, 1);
     } catch (error) {
       console.error("Lỗi thêm vào giỏ hàng:", error);
     } finally {
@@ -138,117 +162,102 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
   };
 
   return (
-    <article className="product-card">
-      {/* Ảnh sản phẩm */}
-      <div className="product-card-image">
-        <Link
-          href={`/products/${product.id}`}
-          className="product-card-image-link"
-          aria-label={`Xem ${product.name}`}
-        >
-          <img src={displayImage} alt={product.name} loading="lazy" />
-        </Link>
+    <div className="col-xl-3 col-lg-4 col-md-6 col-12">
+      <div className="container-box">
+        <div className="inner-wrap">
+          {/* Hình ảnh sản phẩm */}
+          <div className="inner-top">
+            <Link href={productDetailUrl}>
+              <img src={displayImage} alt={product.name} loading="lazy" />
+            </Link>
 
-        {/* Nhãn sản phẩm */}
-        {hasSale ? (
-          <span className="product-card-badge product-card-badge-sale">
-            -{discountPercent}%
-          </span>
-        ) : (
-          product.badge && (
-            <span className="product-card-badge">{product.badge}</span>
-          )
-        )}
-
-        {/* Nút yêu thích */}
-        <button
-          type="button"
-          onClick={handleToggleFavorite}
-          // bỏ disabled={isPending}
-          aria-busy={isPending}
-          className={`product-card-wishlist ${isLiked ? "is-liked" : ""}`}
-          aria-label={isLiked ? "Bỏ khỏi yêu thích" : "Thêm vào yêu thích"}
-          aria-pressed={isLiked}
-        >
-          {isLiked ? (
-            // Trái tim đặc (khi đã thích)
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+            {/* Yêu thích */}
+            <button
+              type="button"
+              onClick={handleToggleFavorite}
+              className={`btn-wishlist ${isLiked ? "is-liked" : ""}`}
+              aria-label={isLiked ? "Bỏ khỏi yêu thích" : "Thêm vào yêu thích"}
+              aria-pressed={isLiked}
+              aria-busy={isPending}
             >
-              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-            </svg>
-          ) : (
-            // Trái tim rỗng (khi chưa thích)
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                width="22"
+                height="22"
+                fill={isLiked ? "#f24a48" : "none"}
+                stroke={isLiked ? "#f24a48" : "#333"}
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+              </svg>
+            </button>
+
+            {/* Nhãn SALE hoặc badge */}
+            {hasSale ? (
+              <div className="container-tab">
+                <div className="tab-new">-{discountPercent}%</div>
+              </div>
+            ) : (
+              product.badge && (
+                <div className="container-tab">
+                  <div className="tab-new">{product.badge}</div>
+                </div>
+              )
+            )}
+          </div>
+
+          {/* Thông tin sản phẩm */}
+          <div className="inner-bot">
+            <Link
+              href={productDetailUrl}
+              className="inner-title"
+              title={product.name}
             >
-              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-            </svg>
-          )}{" "}
-        </button>
-      </div>
+              {product.name}
+            </Link>
 
-      {/* Thông tin sản phẩm */}
-      <div className="product-card-content">
-        <Link
-          href={`/products/${product.id}`}
-          className="product-card-name"
-          title={product.name}
-        >
-          {product.name}
-        </Link>
+            {/* Giá */}
+            <div className="inner-price">
+              {hasSale ? (
+                <>
+                  <span className="product-card-price-sale">
+                    {formatPrice(finalPrice)}
+                  </span>
 
-        {/* Giá sản phẩm */}
-        <div className="product-card-price">
-          {hasSale ? (
-            <>
-              <span className="product-card-price-sale">
-                {formatPrice(finalPrice)}
-              </span>
+                  <span className="product-card-price-old">
+                    {formatPrice(originalPrice)}
+                  </span>
+                </>
+              ) : validOriginalPrice ? (
+                formatPrice(originalPrice)
+              ) : (
+                "Liên hệ"
+              )}
+            </div>
 
-              <span className="product-card-price-old">
-                {formatPrice(originalPrice)}
-              </span>
-            </>
-          ) : (
-            <span className="product-card-price-normal">
-              {validOriginalPrice ? formatPrice(originalPrice) : "Liên hệ"}
-            </span>
-          )}
-        </div>
+            {/* Hai nút thao tác */}
+            <div className="product-card-actions">
+              <button
+                type="button"
+                className="product-card-add-cart"
+                onClick={handleAddToCart}
+                disabled={isAdding || status === "loading"}
+              >
+                <i className="fi fi-rr-shopping-cart" />
 
-        {/* Hai nút thao tác */}
-        <div className="product-card-actions">
-          <button
-            type="button"
-            className="product-card-add-cart"
-            onClick={handleAddToCart}
-            disabled={isAdding}
-          >
-            <i className="fi fi-rr-shopping-cart" />
-            <span>{isAdding ? "ĐANG THÊM..." : "THÊM VÀO GIỎ"}</span>
-          </button>
+                <span>{isAdding ? "ĐANG THÊM..." : "THÊM VÀO GIỎ"}</span>
+              </button>
 
-          <Link href={`/products/${product.id}`} className="product-card-buy">
-            <span>MUA NGAY</span>
-            <i className="fi fi-rr-arrow-small-right" />
-          </Link>
+              <Link href={productDetailUrl} className="btn-buy-now">
+                Mua ngay
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
-    </article>
+    </div>
   );
 }

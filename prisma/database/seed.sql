@@ -1,16 +1,12 @@
 
--- ==========================================
 -- Q&N STORE - DATABASE SEED
 -- Shop thoi trang nam
 -- MySQL
--- ==========================================
 
 SET NAMES utf8mb4;
 START TRANSACTION;
 
--- ==========================================
 -- 1. USERS (3 USER)
--- ==========================================
 
 INSERT INTO users
 (id, name, email, email_verified, image, password_hash, role, created_at, updated_at)
@@ -19,9 +15,7 @@ VALUES
 ('usr_002', 'Trần Quốc Bảo', 'quocbao@example.com', NULL, NULL, NULL, 'USER', NOW(), NOW()),
 ('usr_003', 'Lê Hoàng Nam', 'hoangnam@example.com', NULL, NULL, NULL, 'USER', NOW(), NOW());
 
--- ==========================================
 -- 2. CATEGORIES (6 DANH MUC)
--- ==========================================
 
 INSERT INTO categories
 (id, name, slug, created_at, updated_at)
@@ -33,9 +27,7 @@ VALUES
 ('cat_thun', 'Áo thun', 'ao-thun', NOW(), NOW()),
 ('cat_phukien', 'Phụ kiện', 'phu-kien', NOW(), NOW());
 
--- ==========================================
 -- 3. PRODUCTS (20 SAN PHAM)
--- ==========================================
 
 INSERT INTO products
 (id, name, description, price, sale_percent, sale_start_at, sale_end_at, image_url, created_at, updated_at, category_id)
@@ -86,10 +78,8 @@ VALUES
 
 ('prd_020', 'Áo Thun Cổ Tim Trắng', 'Áo thun cổ tim cotton.', 209000, NULL, NULL, NULL, 'https://images.unsplash.com/photo-1503342217505-b0a15ec3261c', NOW(), NOW(), 'cat_thun');
 
--- ==========================================
 -- 4. PRODUCT VARIANTS
 -- 3 SIZE M, L, XL CHO MOI SAN PHAM
--- ==========================================
 
 INSERT INTO product_variants
 (id, product_id, size, color, sku, stock_quantity, price, created_at, updated_at)
@@ -197,9 +187,7 @@ VALUES
 
 COMMIT;
 
--- ==========================================
 -- 5. KIEM TRA DU LIEU
--- ==========================================
 
 SELECT COUNT(*) AS total_users FROM users;
 SELECT COUNT(*) AS total_categories FROM categories;
@@ -207,10 +195,8 @@ SELECT COUNT(*) AS total_products FROM products;
 SELECT COUNT(*) AS total_variants FROM product_variants;
 
 
--- ==========================================
 -- Q&N STORE - THÊM 20 SẢN PHẨM MỚI
 -- Tổng dự kiến: 40 sản phẩm
--- ==========================================
 
 -- 1. Đảm bảo có đủ danh mục
 INSERT IGNORE INTO categories (id, name, slug, created_at, updated_at)
@@ -340,10 +326,8 @@ VALUES
  299000, 10,
  NULL, 'cat_thun', NOW(), NOW());
 
--- ==========================================
 -- 3. THÊM BIẾN THỂ CHO SẢN PHẨM
 -- Mỗi sản phẩm có 2 size và 2 màu
--- ==========================================
 
 INSERT IGNORE INTO product_variants
 (id, product_id, size, color, sku, stock_quantity, price, created_at, updated_at)

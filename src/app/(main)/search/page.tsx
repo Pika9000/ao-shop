@@ -281,9 +281,7 @@ function SearchContent() {
         <>
           <div className="row g-3 g-md-4">
             {products.map((product) => (
-              <div key={product.id} className="col-6 col-md-4 col-lg-3">
-                <ProductCard product={product} />
-              </div>
+              <ProductCard key={product.id} product={product} />
             ))}
           </div>
 
