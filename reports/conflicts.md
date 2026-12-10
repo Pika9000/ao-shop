@@ -43,6 +43,9 @@
   - **Cập nhật thanh toán VietQR/MoMo dùng giỏ DB:** `src/lib/payment.js` (`resolvePaymentOrder`) và `src/app/api/payments/momo/verify/route.js` chuyển sang dùng `getAuthUserId()` + `getMyCart(userId)` và xóa `CartItem` trong DB sau khi xác thực MoMo thành công (khi không truyền `orderId`).
   - `src/lib/validators/order.validator.ts` & `prisma/schema.prisma`: Giữ cả `COD`, `VIETQR`, `MOMO` trong `PaymentMethod` / `paymentMethodSchema`, đồng thời giữ tạm cột `Product.stockQuantity` (`// shortcut:`) song song `ProductVariant` để `/admin` và `/api/admin/products*` hoạt động bình thường.
   - `prisma/schema.prisma` → MySQL `ao_db`: Đã chạy `npx prisma validate`, `npx prisma db push`, `npx prisma generate` thành công.
+- **Chuẩn bị deploy TiDB Cloud + Vercel:**
+  - `package.json`: Thêm `"postinstall": "prisma generate"` vào `scripts` để Vercel tự sinh `@prisma/client` khi cài dependencies.
+  - Dọn triệt để 6 file giỏ cookie cũ bị sót (`src/app/api/cart/route.js`, `src/app/api/cart/items/route.js`, `src/app/api/cart/items/[id]/route.js`, `src/app/(main)/cart/page.jsx`, `src/lib/cart.js`, `tests/cart-api.test.mjs`), giữ nguyên bộ giỏ DB (`src/app/api/cart/route.ts`, `src/app/api/cart/[itemId]/route.ts`, `src/app/(main)/cart/page.tsx`, `src/contexts/CartContext.tsx`).
 
 ---
 
@@ -65,5 +68,5 @@
 ## 4. Lưu ý & Rủi ro
 
 - Chưa có giao diện UI quản lý **Voucher** và **Đơn hàng** trong `/admin` (hiện trang `/admin` quản lý bảng `Product` phẳng dùng cột `Product.stockQuantity` kèm `shortcut:`; phần biến thể `ProductVariant` cần bổ sung sau khi hoàn thiện dashboard Admin).
-- **Tồn tại song song file giỏ hàng cookie cũ & DB mới trong `dd83209`:** Do lệnh `git rm` ở bước dọn file cũ bị dừng khi gặp `src/components/AddToCartButton.jsx` không tồn tại, hiện vẫn còn song song các cặp trùng route `/api/cart` (`route.js` & `route.ts`), `/cart` (`page.jsx` & `page.tsx`) cùng `src/app/api/cart/items/*`, `src/lib/cart.js`, `tests/cart-api.test.mjs`; cần chạy `git rm` dọn các file giỏ cookie cũ này trước khi chạy thật hoặc gộp vào `main`. Nút thanh toán **VietQR / MoMo** trên giao diện `/cart` mới (`page.tsx`) và `/buy-now` của nhóm cũng cần nối vào `/api/payments/vietqr/generate` & `/api/payments/momo/create` nếu muốn gọi trực tiếp từ UI mới.
+- **Nối thanh toán & dọn dẹp:** Đã xóa hoàn toàn 6 file giỏ hàng cookie cũ bị trùng route khỏi nhánh `conflicts`. Nút thanh toán **VietQR / MoMo** trên giao diện `/cart` mới (`page.tsx`) và `/buy-now` của nhóm cần nối vào `/api/payments/vietqr/generate` & `/api/payments/momo/create` nếu muốn gọi trực tiếp từ UI mới.
 - Thư mục `.agents/`, `.rederive/` và `skills-lock.json` là công cụ AI cục bộ, không đưa vào commit Git.
