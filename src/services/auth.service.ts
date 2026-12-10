@@ -149,40 +149,6 @@ export async function registerUser(data: RegisterInput) {
   }
 }
 
-// 2. ĐĂNG NHẬP (Hỗ trợ bằng Email hoặc Tên đăng nhập)
-export async function loginUser(data: LoginInput) {
-  const { email, password } = data;
-  const cleanEmail = email.trim().toLowerCase();
-
-  // Tìm kiếm user trong database: khớp email HOẶC khớp name
-  const user = await prisma.user.findUnique({
-    where: { email: cleanEmail },
-  });
-
-  if (
-    !user ||
-    !user.passwordHash ||
-    !(await bcrypt.compare(password, user.passwordHash))
-  ) {
-    throw new AuthError("Email hoặc mật khẩu không chính xác.", 401);
-  }
-
-  const token = await createAuthToken({
-    userId: user.id,
-    email: user.email,
-  });
-
-  return {
-    message: "Đăng nhập thành công.",
-    token,
-    user: {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-    },
-  };
-}
-
 // đăng nhập cả thường và gg
 
 export async function verifyLoginCredentials(data: LoginInput) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import "./buy-now.css";
 
@@ -115,7 +115,7 @@ const formatAddress = (address: Address) =>
     .filter(Boolean)
     .join(", ");
 
-export default function BuyNowPage() {
+function BuyNowContent() {
   const searchParams = useSearchParams();
 
   // Kiểm tra nguồn thanh toán.
@@ -1598,5 +1598,15 @@ export default function BuyNowPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function BuyNowPage() {
+  return (
+    <Suspense
+      fallback={<div className="container py-5 text-center">Đang tải...</div>}
+    >
+      <BuyNowContent />
+    </Suspense>
   );
 }

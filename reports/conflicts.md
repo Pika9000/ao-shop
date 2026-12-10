@@ -48,6 +48,10 @@
 
 ## 3. Kết quả kiểm thử (chạy trên máy)
 
+- `npx tsc --noEmit` & `npm run build` *(cập nhật 2026-12-10 sau khi sửa 2 lỗi TS + lỗi prerender của `feature-back`)*: **Pass (exit code 0, 40/40 trang tĩnh & API route build thành công)**:
+  - Tạo `src/types/bootstrap.d.ts` (`declare module "bootstrap";`) để sửa 5 lỗi `TS7016` tại `src/app/(main)/buy-now/page.tsx`.
+  - Xóa hàm thừa `loginUser` (gọi `createAuthToken` đã bị xóa) trong `src/services/auth.service.ts` để sửa lỗi `TS2304`.
+  - Bọc `<Suspense>` quanh `BuyNowContent` trong `src/app/(main)/buy-now/page.tsx` để sửa lỗi prerender `useSearchParams()` khi `next build`.
 - `node --check` cho 5 file JS đã chỉnh sửa (`src/lib/payment.js`, `src/app/api/admin/auth/route.js`, `src/app/api/admin/products/route.js`, `src/app/api/admin/products/[id]/route.js`, `src/app/api/payments/momo/verify/route.js`): **Pass (exit code 0)**.
 - `node --env-file=.env tests/admin-auth.test.mjs` *(thêm mới)*: **Pass (`ALL UNIFIED ADMIN AUTH & SECURITY GUARD CHECKS PASSED`)**:
   - Khách chưa đăng nhập gọi 9 API `/api/admin/*` + `/api/payments/vietqr/confirm` → trả `401`.
@@ -61,5 +65,5 @@
 ## 4. Lưu ý & Rủi ro
 
 - Chưa có giao diện UI quản lý **Voucher** và **Đơn hàng** trong `/admin` (hiện trang `/admin` quản lý bảng `Product` phẳng dùng cột `Product.stockQuantity` kèm `shortcut:`; phần biến thể `ProductVariant` cần bổ sung sau khi hoàn thiện dashboard Admin).
-- Trên nhánh `conflicts` vừa xóa toàn bộ phần giỏ hàng cookie cũ (`src/lib/cart.js`, `/api/cart/route.js`, `src/app/(main)/cart/page.jsx`) để dùng giỏ DB thật của `feature-back`; nút bấm thanh toán **VietQR / MoMo** trên giao diện trang `/cart` mới (`src/app/(main)/cart/page.tsx`) và `/buy-now` của nhóm cần nối vào `/api/payments/vietqr/generate` & `/api/payments/momo/create` nếu muốn gọi trực tiếp từ UI mới.
+- **Tồn tại song song file giỏ hàng cookie cũ & DB mới trong `dd83209`:** Do lệnh `git rm` ở bước dọn file cũ bị dừng khi gặp `src/components/AddToCartButton.jsx` không tồn tại, hiện vẫn còn song song các cặp trùng route `/api/cart` (`route.js` & `route.ts`), `/cart` (`page.jsx` & `page.tsx`) cùng `src/app/api/cart/items/*`, `src/lib/cart.js`, `tests/cart-api.test.mjs`; cần chạy `git rm` dọn các file giỏ cookie cũ này trước khi chạy thật hoặc gộp vào `main`. Nút thanh toán **VietQR / MoMo** trên giao diện `/cart` mới (`page.tsx`) và `/buy-now` của nhóm cũng cần nối vào `/api/payments/vietqr/generate` & `/api/payments/momo/create` nếu muốn gọi trực tiếp từ UI mới.
 - Thư mục `.agents/`, `.rederive/` và `skills-lock.json` là công cụ AI cục bộ, không đưa vào commit Git.
