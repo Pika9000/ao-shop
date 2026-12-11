@@ -194,11 +194,9 @@ export default function WishlistPage() {
 
       {/* Danh sách sản phẩm */}
       {!isLoading && !error && products.length > 0 && (
-        <div className="wishlist-grid">
+        <div className="row g-4 wishlist-grid">
           {products.map((product) => (
-            <div className="wishlist-item" key={product.id}>
-              <ProductCard product={product} />
-            </div>
+            <ProductCard key={product.id} product={product} />
           ))}
         </div>
       )}

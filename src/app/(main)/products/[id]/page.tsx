@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Keyboard, Pagination, Navigation } from "swiper/modules";
 import { useCart } from "@/contexts/CartContext";
+
 import "swiper/css";
 import "swiper/css/pagination";
 import "swiper/css/navigation";
@@ -27,9 +28,9 @@ interface Product {
   description: string | null;
   price: string | number;
   imageUrl: string | null;
+
   categoryId: string;
 
-  // Thông tin SALE
   salePercent: string | number | null;
   saleStartAt: string | null;
   saleEndAt: string | null;
@@ -39,12 +40,13 @@ interface Product {
     name: string;
     slug: string;
   };
+
   variants: ProductVariant[];
   totalStock: number;
   inStock: boolean;
 }
 
-// Kiểu dữ liệu API trả về
+// Kiểu dữ liệu API
 interface ProductApiResponse {
   success: boolean;
   message?: string;
@@ -54,7 +56,6 @@ interface ProductApiResponse {
 export default function ProductsPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-
   const { addToCart } = useCart();
 
   const productId = params.id;
@@ -103,7 +104,7 @@ export default function ProductsPage() {
 
         setProduct(productData);
 
-        // Chọn màu sắc và size đầu tiên có trong database
+        // Chọn màu sắc và size đầu tiên trong database
         if (productData.variants.length > 0) {
           const firstVariant = productData.variants[0];
 
@@ -141,7 +142,7 @@ export default function ProductsPage() {
     );
   }, [product]);
 
-  // 3. Lấy các size tương ứng với màu sắc đang chọn
+  // 3. Lấy các size tương ứng với màu đang chọn
   const variantsByColor = useMemo(() => {
     if (!product) return [];
 
@@ -150,7 +151,7 @@ export default function ProductsPage() {
     );
   }, [product, selectedColor]);
 
-  // 4. Tìm biến thể tương ứng với màu và size đang chọn
+  // 4. Tìm biến thể theo màu và size
   const selectedVariant = useMemo(() => {
     return (
       variantsByColor.find((variant) => variant.size === selectedSize) || null
@@ -161,7 +162,7 @@ export default function ProductsPage() {
   const handleColorChange = (color: string) => {
     setSelectedColor(color);
 
-    // Khi đổi màu, tự động chọn size đầu tiên của màu đó
+    // Chọn size đầu tiên của màu vừa chọn
     const firstVariant = product?.variants.find(
       (variant) => variant.color === color,
     );
@@ -190,9 +191,7 @@ export default function ProductsPage() {
     setQuantity((prev) => Math.max(1, prev - 1));
   };
 
-  // 9. Tính giá sản phẩm theo variant đang chọn
-
-  // Lấy giá gốc của variant
+  // 9. Tính giá sản phẩm theo biến thể đang chọn
   const originalPrice =
     selectedVariant?.price != null
       ? Number(selectedVariant.price)
@@ -200,7 +199,6 @@ export default function ProductsPage() {
 
   // Kiểm tra thời gian SALE
   const now = new Date();
-
   const salePercent = Number(product?.salePercent ?? 0);
 
   const isSale =
@@ -210,7 +208,7 @@ export default function ProductsPage() {
     (!product.saleStartAt || new Date(product.saleStartAt) <= now) &&
     (!product.saleEndAt || new Date(product.saleEndAt) >= now);
 
-  // Tính giá sau giảm
+  // Giá sau khi giảm
   const currentPrice = isSale
     ? Math.round(originalPrice * (1 - salePercent / 100))
     : originalPrice;
@@ -223,8 +221,7 @@ export default function ProductsPage() {
     return new Intl.NumberFormat("vi-VN").format(price) + "đ";
   };
 
-  // 11. Thêm sản phẩm vào giỏ hàng
-  // Thêm sản phẩm vào giỏ hàng hoặc mua ngay
+  // 11. Thêm vào giỏ hàng hoặc mua ngay
   const handleAddToCart = async (buyNow = false) => {
     if (!product) return;
 
@@ -245,14 +242,14 @@ export default function ProductsPage() {
 
     // MUA NGAY: Không thêm sản phẩm vào giỏ hàng
     if (buyNow) {
-      const params = new URLSearchParams({
+      const searchParams = new URLSearchParams({
         mode: "direct",
         productId: product.id,
         variantId: selectedVariant.id,
         quantity: String(quantity),
       });
 
-      router.push(`/buy-now?${params.toString()}`);
+      router.push(`/buy-now?${searchParams.toString()}`);
       return;
     }
 
@@ -260,7 +257,9 @@ export default function ProductsPage() {
     try {
       setAdding(true);
 
-      const success = await addToCart(selectedVariant.id, quantity);
+      await addToCart(selectedVariant.id, quantity);
+    } catch (err) {
+      console.error("Lỗi thêm sản phẩm vào giỏ hàng:", err);
     } finally {
       setAdding(false);
     }
@@ -297,14 +296,17 @@ export default function ProductsPage() {
       <div className="section-one-product">
         <div className="container-product">
           <div className="inner-wrap-product">
-            {/* HÌNH ẢNH SẢN PHẨM */}
             <div className="inner-left-product">
               <div className="product-left">
                 <Swiper
                   slidesPerView={1}
                   spaceBetween={30}
-                  keyboard={{ enabled: true }}
-                  pagination={{ clickable: true }}
+                  keyboard={{
+                    enabled: true,
+                  }}
+                  pagination={{
+                    clickable: true,
+                  }}
                   navigation={true}
                   modules={[Keyboard, Pagination, Navigation]}
                   className="product-swiper"
@@ -319,7 +321,6 @@ export default function ProductsPage() {
               </div>
             </div>
 
-            {/* THÔNG TIN SẢN PHẨM */}
             <div className="inner-right">
               <div className="inner-title">
                 <h5 className="title">{product.name}</h5>
@@ -355,7 +356,6 @@ export default function ProductsPage() {
                 </div>
               </div>
 
-              {/* GIÁ SẢN PHẨM */}
               <div className="inner-price">
                 {isSale ? (
                   <div className="product-sale-price">
@@ -382,7 +382,6 @@ export default function ProductsPage() {
                 )}
               </div>
 
-              {/* CHỌN MÀU SẮC */}
               <div className="inner-color">
                 <span>Màu sắc:</span>
 
@@ -403,7 +402,6 @@ export default function ProductsPage() {
                 </select>
               </div>
 
-              {/* CHỌN SIZE */}
               <div className="inner-size">
                 <div className="size">Size:</div>
 
@@ -429,12 +427,10 @@ export default function ProductsPage() {
                 </ul>
               </div>
 
-              {/* TỒN KHO CỦA BIẾN THỂ */}
               <div className="inner-stock">
                 Tồn kho: {selectedVariant ? selectedVariant.stockQuantity : 0}
               </div>
 
-              {/* SỐ LƯỢNG */}
               <div className="inner-quantity">
                 <div className="quantity">Số lượng</div>
 
@@ -465,7 +461,6 @@ export default function ProductsPage() {
                 </div>
               </div>
 
-              {/* NÚT THÊM VÀO GIỎ VÀ MUA NGAY */}
               <div className="inner-button">
                 <button
                   type="button"
@@ -490,7 +485,7 @@ export default function ProductsPage() {
                     selectedVariant.stockQuantity <= 0
                   }
                 >
-                  {adding ? "Đang xử lý..." : "Mua ngay"}
+                  Mua ngay
                 </button>
               </div>
             </div>
@@ -498,7 +493,6 @@ export default function ProductsPage() {
         </div>
       </div>
 
-      {/* CHI TIẾT SẢN PHẨM */}
       <div className="section-two">
         <div className="inner-container-two">
           <div className="inner-wrap-two">

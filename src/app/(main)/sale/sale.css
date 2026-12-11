@@ -174,10 +174,7 @@
   text-decoration: line-through;
 }
 
-/* ==========================
-   PHÂN TRANG SALE
-========================== */
-
+/* PHÂN TRANG SALE */
 .SalePage .sale-pagination {
   position: relative;
   display: block;

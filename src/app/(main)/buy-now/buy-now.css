@@ -678,12 +678,9 @@
   color: #ffffff;
 }
 
-/* ==============================
-   VOUCHER SECTION
-================================ */
-
+/* VOUCHER SECTION */
 .inner-voucher-section {
-  padding: 18px 30px; 
+  padding: 18px 30px;
   border-bottom: 1px solid #eeeeee;
 }
 
@@ -768,10 +765,7 @@
   font-weight: 600;
 }
 
-/* ==============================
-   VOUCHER MODAL
-================================ */
-
+/* VOUCHER MODAL */
 .inner-voucher-modal {
   border: 0;
   border-radius: 12px;
@@ -1028,5 +1022,86 @@
 
   .BuyNowPage .inner-order-btn {
     width: 100%;
+  }
+}
+
+/*  NHẬP MÃ VOUCHER  */
+
+.inner-voucher-input {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+
+  width: 100%;
+  margin-top: 15px;
+}
+
+.inner-voucher-input input {
+  flex: 1;
+  min-width: 0;
+
+  height: 42px;
+  padding: 0 12px;
+
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  outline: none;
+
+  font-size: 14px;
+  transition: border-color 0.2s ease;
+}
+
+.inner-voucher-input input:focus {
+  border-color: #222;
+}
+
+.inner-voucher-input input:disabled {
+  background: #f5f5f5;
+  cursor: not-allowed;
+}
+
+.inner-voucher-input button {
+  min-width: 100px;
+  padding: 0 16px;
+
+  color: #fff;
+  background: #222;
+
+  border: none;
+  border-radius: 5px;
+
+  font-size: 13px;
+  font-weight: 600;
+
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.inner-voucher-input button:hover:not(:disabled) {
+  background: #444;
+}
+
+.inner-voucher-input button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Lỗi voucher */
+.inner-voucher-error {
+  margin-top: 8px;
+  color: #dc3545;
+  font-size: 13px;
+}
+
+/* Responsive */
+@media (max-width: 480px) {
+  .inner-voucher-input {
+    gap: 6px;
+  }
+
+  .inner-voucher-input button {
+    min-width: 85px;
+    padding: 0 10px;
+    font-size: 12px;
   }
 }

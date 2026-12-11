@@ -11,33 +11,19 @@ export default function CartPage() {
   const { status } = useSession();
   const router = useRouter();
 
-  const {
-    cart,
-    cartItems,
-    cartCount,
-    cartTotal,
-    loadingCart,
-    updateCartItem,
-    removeCartItem,
-  } = useCart();
+  const { cartItems, cartCount, loadingCart, updateCartItem, removeCartItem } =
+    useCart();
 
-  // Danh sách ID sản phẩm được chọn
+  // Danh sách sản phẩm được chọn
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-
-  // Đánh dấu đã khởi tạo lựa chọn lần đầu
   const [hasInitialized, setHasInitialized] = useState(false);
 
-  // Modal xóa sản phẩm
+  // Modal xác nhận xóa
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [itemToDelete, setItemToDelete] = useState<string | null>(null);
   const [isDeleteAll, setIsDeleteAll] = useState(false);
 
-  const formatPrice = (price: number) => {
-    return `${price.toLocaleString("vi-VN")}đ`;
-  };
-
   // Khởi tạo: mặc định chọn tất cả sản phẩm
-  // Những lần sau chỉ loại bỏ ID không còn trong giỏ
   useEffect(() => {
     const currentIds = cartItems.map((item) => item.id);
 
@@ -50,7 +36,12 @@ export default function CartPage() {
     setSelectedIds((prev) => prev.filter((id) => currentIds.includes(id)));
   }, [cartItems, hasInitialized]);
 
-  // Kiểm tra sản phẩm có được chọn không
+  // Định dạng tiền
+  const formatPrice = (price: number) => {
+    return `${price.toLocaleString("vi-VN")}đ`;
+  };
+
+  // Kiểm tra sản phẩm được chọn
   const isSelected = (itemId: string) => {
     return selectedIds.includes(itemId);
   };
@@ -78,7 +69,7 @@ export default function CartPage() {
     }
   };
 
-  // Các sản phẩm được chọn
+  // Danh sách sản phẩm được chọn
   const selectedItems = cartItems.filter((item) =>
     selectedIds.includes(item.id),
   );
@@ -89,19 +80,19 @@ export default function CartPage() {
     0,
   );
 
-  // Tổng tiền gốc của sản phẩm được chọn
+  // Tổng tiền gốc
   const selectedOriginalTotal = selectedItems.reduce(
     (total, item) => total + item.originalLineTotal,
     0,
   );
 
-  // Tổng tiền tiết kiệm từ SALE
+  // Tổng tiền tiết kiệm
   const selectedSavings = selectedItems.reduce(
     (total, item) => total + item.discountAmount,
     0,
   );
 
-  // Tổng tiền sản phẩm được chọn
+  // Tổng tiền sau giảm giá
   const selectedTotal = selectedItems.reduce(
     (total, item) => total + item.lineTotal,
     0,
@@ -109,6 +100,8 @@ export default function CartPage() {
 
   // Giảm số lượng
   const handleDecrease = async (itemId: string, quantity: number) => {
+    if (quantity <= 1) return;
+
     await updateCartItem(itemId, quantity - 1);
   };
 
@@ -126,23 +119,30 @@ export default function CartPage() {
     await updateCartItem(itemId, quantity + 1);
   };
 
-  // Mở modal xác nhận xóa
+  // Mở modal xác nhận xóa một sản phẩm
   const handleRemoveClick = (itemId: string) => {
     setIsDeleteAll(false);
     setItemToDelete(itemId);
     setIsModalOpen(true);
   };
 
-  // Xác nhận xóa sản phẩm
+  // Mở modal xác nhận xóa tất cả
+  const handleDeleteAllClick = () => {
+    if (cartItems.length === 0) return;
+
+    setIsDeleteAll(true);
+    setItemToDelete(null);
+    setIsModalOpen(true);
+  };
+
+  // Xác nhận xóa
   const handleConfirmDelete = async () => {
     try {
       if (isDeleteAll) {
-        // Xóa tất cả sản phẩm
         await Promise.all(cartItems.map((item) => removeCartItem(item.id)));
 
         setSelectedIds([]);
       } else if (itemToDelete) {
-        // Xóa một sản phẩm
         await removeCartItem(itemToDelete);
 
         setSelectedIds((prev) => prev.filter((id) => id !== itemToDelete));
@@ -157,43 +157,14 @@ export default function CartPage() {
     }
   };
 
-  // Xóa tất cả sản phẩm trong giỏ hàng
-  const handleDeleteAll = async () => {
-    if (cartItems.length === 0) return;
-
-    const confirmed = window.confirm(
-      "Bạn có chắc chắn muốn xóa tất cả sản phẩm khỏi giỏ hàng?",
-    );
-
-    if (!confirmed) return;
-
-    try {
-      // Xóa lần lượt tất cả sản phẩm
-      await Promise.all(cartItems.map((item) => removeCartItem(item.id)));
-
-      setSelectedIds([]);
-    } catch (error) {
-      console.error("Lỗi khi xóa tất cả sản phẩm:", error);
-      alert("Không thể xóa tất cả sản phẩm. Vui lòng thử lại.");
-    }
-  };
-
-  const handleDeleteAllClick = () => {
-    if (cartItems.length === 0) return;
-
-    setIsDeleteAll(true);
-    setItemToDelete(null);
-    setIsModalOpen(true);
-  };
-
-  // Đóng modal
+  // Đóng modal xác nhận xóa
   const handleCancelDelete = () => {
     setIsModalOpen(false);
     setItemToDelete(null);
     setIsDeleteAll(false);
   };
 
-  // Chuyển sang trang thanh toán với danh sách đã chọn
+  // Chuyển sang trang thanh toán
   const handleCheckout = () => {
     if (selectedItems.length === 0) {
       alert("Vui lòng chọn ít nhất một sản phẩm để thanh toán.");
@@ -215,7 +186,7 @@ export default function CartPage() {
   // Đang tải dữ liệu
   if (status === "loading" || loadingCart) {
     return (
-      <main className="shopping-cart">
+      <main className="CartPage">
         <p className="cart-loading">Đang tải giỏ hàng...</p>
       </main>
     );
@@ -224,211 +195,317 @@ export default function CartPage() {
   // Chưa đăng nhập
   if (status === "unauthenticated") {
     return (
-      <main className="shopping-cart">
-        <h4>GIỎ HÀNG</h4>
+      <main className="CartPage">
+        <div className="section-two">
+          <div className="container-two">
+            <div className="inner-wrap">
+              <h1>Giỏ hàng</h1>
 
-        <div className="cart-empty">
-          <p>Bạn cần đăng nhập để sử dụng giỏ hàng.</p>
+              <div className="cart-empty">
+                <p>Bạn cần đăng nhập để sử dụng giỏ hàng.</p>
 
-          <Link href="/login" className="cart-login-btn">
-            Đăng nhập
-          </Link>
+                <Link href="/login" className="cart-login-btn">
+                  Đăng nhập
+                </Link>
+              </div>
+            </div>
+          </div>
         </div>
       </main>
     );
   }
 
   return (
-    <main className="shopping-cart">
-      <div className="cart-heading">
-        <h4>GIỎ HÀNG</h4>
-        <span>{cartCount} sản phẩm</span>
+    <div className="CartPage">
+      {/* PHẦN 1: TIẾP TỤC MUA SẮM */}
+      <div className="section-one">
+        <div className="container-one">
+          <div className="inner-wrap">
+            <Link href="/products" className="inner-return">
+              <i className="fi fi-rr-arrow-left"></i>
+              <span className="label">Tiếp tục mua sắm</span>
+            </Link>
+          </div>
+        </div>
       </div>
 
-      {cartItems.length === 0 ? (
-        <div className="cart-empty">
-          <p>Giỏ hàng của bạn đang trống.</p>
+      {/* PHẦN 2: DANH SÁCH GIỎ HÀNG */}
+      <div className="section-two">
+        <div className="container-two">
+          <div className="inner-wrap">
+            <h1>Giỏ hàng</h1>
 
-          <Link href="/products" className="cart-continue-btn">
-            Tiếp tục mua sắm
-          </Link>
-        </div>
-      ) : (
-        <>
-          {/* Chọn tất cả và xóa tất cả */}
-          <div className="cart-select-all">
-            <label>
-              <input
-                type="checkbox"
-                checked={isAllSelected}
-                onChange={handleSelectAll}
-              />
-              <span>Chọn tất cả sản phẩm</span>
-            </label>
+            <div className="inner-total-products">
+              <div className="inner-total-1">
+                {cartCount} sản phẩm trong giỏ hàng
+              </div>
+            </div>
 
-            <button
-              type="button"
-              className="cart-delete-all-btn"
-              onClick={handleDeleteAllClick}
-              disabled={cartItems.length === 0}
-            >
-              <i className="fi fi-rr-trash"></i>
-              Xóa tất cả
-            </button>
-          </div>
+            {cartItems.length === 0 ? (
+              <div className="cart-empty">
+                <p>Giỏ hàng của bạn đang trống.</p>
 
-          {/* Danh sách sản phẩm */}
-          <div className="cart-list">
-            {cartItems.map((item) => (
-              <div className="item-cart" key={item.id}>
-                <div className="cart-select-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={isSelected(item.id)}
-                    onChange={() => handleSelectItem(item.id)}
-                    aria-label={`Chọn ${item.product.name}`}
-                  />
-                </div>
+                <Link href="/products" className="cart-continue-btn">
+                  Tiếp tục mua sắm
+                </Link>
+              </div>
+            ) : (
+              <>
+                {/* DANH SÁCH SẢN PHẨM */}
+                <div className="inner-products-list">
+                  {cartItems.map((item) => (
+                    <div className="inner-products" key={item.id}>
+                      {/* BÊN TRÁI: THÔNG TIN SẢN PHẨM */}
+                      <div className="inner-products-left">
+                        <div className="inner-check">
+                          <input
+                            type="checkbox"
+                            checked={isSelected(item.id)}
+                            onChange={() => handleSelectItem(item.id)}
+                            aria-label={`Chọn ${item.product.name}`}
+                          />
+                        </div>
 
-                <div className="cart-product">
-                  <Link href={`/products/${item.product.id}`}>
-                    <img
-                      src={item.product.imageUrl || "/images/placeholder.png"}
-                      alt={item.product.name}
-                      className="cart-product-image"
-                    />
-                  </Link>
+                        <div className="inner-image">
+                          <Link href={`/products/${item.product.id}`}>
+                            <img
+                              src={
+                                item.product.imageUrl ||
+                                "/images/placeholder.png"
+                              }
+                              alt={item.product.name}
+                            />
+                          </Link>
+                        </div>
 
-                  <div className="cart-product-info">
-                    <Link
-                      href={`/products/${item.product.id}`}
-                      className="cart-product-name"
-                    >
-                      {item.product.name}
-                    </Link>
+                        <div className="inner-infor">
+                          <h6>
+                            <Link href={`/products/${item.product.id}`}>
+                              {item.product.name}
+                            </Link>
+                          </h6>
 
-                    <p>Màu sắc: {item.variant.color}</p>
-                    <p>Kích thước: {item.variant.size}</p>
+                          <div className="inner-variants">
+                            <div className="inner-color">
+                              <span>Màu sắc: </span>
+                              <strong>{item.variant.color}</strong>
+                            </div>
 
-                    <div className="cart-product-price">
-                      {item.isSale ? (
-                        <>
-                          <div className="cart-sale-prices">
-                            <strong className="cart-sale-final">
-                              {formatPrice(item.unitPrice)}
-                            </strong>
-
-                            <span className="cart-sale-original">
-                              {formatPrice(item.originalUnitPrice)}
-                            </span>
-
-                            <span className="cart-sale-badge">
-                              -{item.discountPercent}%
-                            </span>
+                            <div className="inner-size">
+                              <span>Size: </span>
+                              <strong>{item.variant.size}</strong>
+                            </div>
                           </div>
 
-                          <p className="cart-sale-saving">
-                            Tiết kiệm {formatPrice(item.discountAmount)}
-                          </p>
-                        </>
-                      ) : (
-                        <strong>{formatPrice(item.unitPrice)}</strong>
-                      )}
+                          {/* GIÁ SẢN PHẨM */}
+                          <div className="inner-product-price">
+                            {item.isSale ? (
+                              <>
+                                <div className="inner-sale-prices">
+                                  <strong className="inner-sale-final">
+                                    {formatPrice(item.unitPrice)}
+                                  </strong>
+
+                                  <span className="inner-sale-original">
+                                    {formatPrice(item.originalUnitPrice)}
+                                  </span>
+
+                                  <span className="inner-sale-badge">
+                                    -{item.discountPercent}%
+                                  </span>
+                                </div>
+
+                                <p className="inner-sale-saving">
+                                  Tiết kiệm {formatPrice(item.discountAmount)}
+                                </p>
+                              </>
+                            ) : (
+                              <strong>{formatPrice(item.unitPrice)}</strong>
+                            )}
+                          </div>
+
+                          {item.isOutOfStock && (
+                            <p className="inner-stock-warning">
+                              Số lượng trong giỏ vượt quá tồn kho hiện tại.
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* BÊN PHẢI: SỐ LƯỢNG, GIÁ, XÓA */}
+                      <div className="inner-products-right">
+                        <div className="inner-quantity">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleDecrease(item.id, item.quantity)
+                            }
+                            disabled={item.quantity <= 1}
+                          >
+                            −
+                          </button>
+
+                          <span>{item.quantity}</span>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleIncrease(
+                                item.id,
+                                item.quantity,
+                                item.stockQuantity,
+                              )
+                            }
+                            disabled={item.quantity >= item.stockQuantity}
+                          >
+                            +
+                          </button>
+                        </div>
+
+                        <div className="inner-price">
+                          {formatPrice(item.lineTotal)}
+                        </div>
+
+                        <button
+                          type="button"
+                          className="inner-close"
+                          onClick={() => handleRemoveClick(item.id)}
+                          aria-label="Xóa sản phẩm"
+                        >
+                          ×
+                        </button>
+                      </div>
                     </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
 
-                    {item.isOutOfStock && (
-                      <p className="cart-stock-warning">
-                        Số lượng trong giỏ vượt quá tồn kho hiện tại.
-                      </p>
-                    )}
-                  </div>
+      {/* PHẦN 3: THANH TOÁN */}
+      {cartItems.length > 0 && (
+        <div className="bottom-total">
+          <div className="inner-checkout">
+            {/* VOUCHER */}
+            <div className="inner-voucher">
+              <div className="inner-voucher-wrap">
+                <div className="inner-voucher-label">
+                  <i className="fi fi-rr-ticket"></i>
+                  <span>Lumen Voucher</span>
                 </div>
 
-                <div className="cart-item-actions">
-                  <div className="cart-quantity">
-                    <button
-                      type="button"
-                      onClick={() => handleDecrease(item.id, item.quantity)}
-                      aria-label="Giảm số lượng"
-                    >
-                      -
-                    </button>
-
-                    <span>{item.quantity}</span>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleIncrease(
-                          item.id,
-                          item.quantity,
-                          item.stockQuantity,
-                        )
-                      }
-                      disabled={item.quantity >= item.stockQuantity}
-                      aria-label="Tăng số lượng"
-                    >
-                      +
-                    </button>
-                  </div>
-
-                  <strong className="cart-line-total">
-                    {formatPrice(item.lineTotal)}
-                  </strong>
-
-                  <button
-                    type="button"
-                    className="cart-remove-btn"
-                    onClick={() => handleRemoveClick(item.id)}
-                  >
-                    Xóa
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  className="inner-voucher-select"
+                  data-bs-toggle="modal"
+                  data-bs-target="#voucherModal"
+                >
+                  Chọn hoặc nhập mã
+                </button>
               </div>
-            ))}
+            </div>
+
+            {/* CHỌN TẤT CẢ VÀ TỔNG TIỀN */}
+            <div className="inner-checkout-bottom">
+              <div className="inner-select-all">
+                <input
+                  type="checkbox"
+                  checked={isAllSelected}
+                  onChange={handleSelectAll}
+                />
+
+                <span>Chọn tất cả ({cartItems.length})</span>
+
+                <button
+                  type="button"
+                  className="inner-delete"
+                  onClick={handleDeleteAllClick}
+                >
+                  Xóa
+                </button>
+              </div>
+
+              <div className="inner-checkout-right">
+                <div className="inner-total-price">
+                  <div>Sản phẩm đã chọn: {selectedCount}</div>
+
+                  <div>Tổng tiền gốc: {formatPrice(selectedOriginalTotal)}</div>
+
+                  <div>
+                    Tiết kiệm:{" "}
+                    <span className="inner-total-saving">
+                      -{formatPrice(selectedSavings)}
+                    </span>
+                  </div>
+
+                  <div>
+                    Tổng cộng ({selectedItems.length} sản phẩm):{" "}
+                    <span>{formatPrice(selectedTotal)}</span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  className="inner-buy-btn"
+                  onClick={handleCheckout}
+                  disabled={selectedItems.length === 0 || !hasInitialized}
+                >
+                  Mua Hàng
+                </button>
+              </div>
+            </div>
           </div>
-
-          {/* Tổng tiền sản phẩm được chọn */}
-          <div className="cart-summary">
-            <div className="cart-summary-row">
-              <span>Sản phẩm đã chọn</span>
-              <strong>{selectedCount} sản phẩm</strong>
-            </div>
-
-            <div className="cart-summary-row">
-              <span>Tổng tiền gốc</span>
-              <strong>{formatPrice(selectedOriginalTotal)}</strong>
-            </div>
-
-            <div className="cart-summary-row">
-              <span>Tiết kiệm từ SALE</span>
-              <strong className="cart-sale-saving">
-                -{formatPrice(selectedSavings)}
-              </strong>
-            </div>
-
-            <div className="cart-summary-row">
-              <span>Tạm tính</span>
-              <strong>{formatPrice(selectedTotal)}</strong>
-            </div>
-
-            <p className="cart-summary-note">
-              Phí vận chuyển và khuyến mãi sẽ được tính ở bước thanh toán.
-            </p>
-
-            <button
-              type="button"
-              className="cart-checkout-btn"
-              onClick={handleCheckout}
-              disabled={selectedItems.length === 0 || !hasInitialized}
-            >
-              Tiến hành đặt hàng ({selectedItems.length})
-            </button>
-          </div>
-        </>
+        </div>
       )}
 
-      {/* Modal xác nhận xóa */}
+      {/* MODAL CHỌN VOUCHER */}
+      <div
+        className="modal fade"
+        id="voucherModal"
+        tabIndex={-1}
+        aria-hidden="true"
+      >
+        <div className="modal-dialog modal-dialog-centered">
+          <div className="modal-content">
+            <div className="modal-header">
+              <h5 className="modal-title">Chọn hoặc nhập mã voucher</h5>
+
+              <button
+                type="button"
+                className="btn-close"
+                data-bs-dismiss="modal"
+                aria-label="Close"
+              ></button>
+            </div>
+
+            <div className="modal-body">
+              <input
+                type="text"
+                className="form-control"
+                placeholder="Nhập mã voucher"
+              />
+            </div>
+
+            <div className="modal-footer">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                data-bs-dismiss="modal"
+              >
+                Đóng
+              </button>
+
+              <button type="button" className="btn btn-primary">
+                Áp dụng
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* MODAL XÁC NHẬN XÓA */}
       {isModalOpen && (
         <div className="custom-modal-overlay">
           <div className="custom-modal">
@@ -462,6 +539,6 @@ export default function CartPage() {
           </div>
         </div>
       )}
-    </main>
+    </div>
   );
 }

@@ -155,9 +155,7 @@
   margin-top: 30px;
 }
 
-/* ==========================
-   PHÂN TRANG SẢN PHẨM
-========================== */
+/* PHÂN TRANG SẢN PHẨM */
 
 /* Khu vực phân trang */
 .ProductPage .product-pagination {
@@ -282,9 +280,7 @@
   }
 }
 
-/* ==========================
-   FIX BỐ CỤC DANH SÁCH SẢN PHẨM
-========================== */
+/* FIX BỐ CỤC DANH SÁCH SẢN PHẨM */
 
 /* Container chính */
 .ProductPage .section-three .container-three {

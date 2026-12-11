@@ -46,12 +46,16 @@
 - **Chuẩn bị deploy TiDB Cloud + Vercel:**
   - `package.json`: Thêm `"postinstall": "prisma generate"` vào `scripts` để Vercel tự sinh `@prisma/client` khi cài dependencies.
   - Dọn triệt để 6 file giỏ cookie cũ bị sót (`src/app/api/cart/route.js`, `src/app/api/cart/items/route.js`, `src/app/api/cart/items/[id]/route.js`, `src/app/(main)/cart/page.jsx`, `src/lib/cart.js`, `tests/cart-api.test.mjs`), giữ nguyên bộ giỏ DB (`src/app/api/cart/route.ts`, `src/app/api/cart/[itemId]/route.ts`, `src/app/(main)/cart/page.tsx`, `src/contexts/CartContext.tsx`).
+- **Gộp thêm `origin/feature-back` (`cbce951`, 2026-12-11):**
+  - Cập nhật UI/CSS từ `feature-back` cho trang chủ (`src/app/(main)/page.tsx`, `style.css`), giỏ hàng (`cart/page.tsx`, `cart.css`), ô nhập mã voucher tại mua ngay (`buy-now/page.tsx`, `buy-now.css`), sản phẩm/chi tiết/sale/tìm kiếm/wishlist (`products*`, `sale*`, `search`, `wishlist*`, `ProductCard*`, `ProductSection*`), thêm `<Footer />` vào `src/app/(main)/layout.tsx`, thêm thẻ favicon/manifest vào `src/app/layout.tsx`, và dọn comment trong `prisma/database/seed.sql`.
+  - **Sửa lỗi nested `<html><body>`:** Gỡ cặp thẻ `<html lang="vi"><body>...</body></html>` bị lồng nhầm trong `src/app/(main)/layout.tsx` (vì root `src/app/layout.tsx` đã bọc sẵn), giữ lại `<Footer />`. Giữ nguyên `<Suspense>` bọc `BuyNowContent` trong `src/app/(main)/buy-now/page.tsx`.
 
 ---
 
 ## 3. Kết quả kiểm thử (chạy trên máy)
 
-- `npx tsc --noEmit` & `npm run build` *(cập nhật 2026-12-10 sau khi sửa 2 lỗi TS + lỗi prerender của `feature-back`)*: **Pass (exit code 0, 40/40 trang tĩnh & API route build thành công)**:
+- `npx tsc --noEmit` & `npm run build` *(cập nhật 2026-12-11 sau khi gộp `origin/feature-back` `cbce951` và sửa nested `<html>` trong `src/app/(main)/layout.tsx`)*: **Pass (exit code 0, 39/39 trang tĩnh & API route build thành công)**.
+- `npx tsc --noEmit` & `npm run build` *(trước đó 2026-12-10 sau khi sửa 2 lỗi TS + lỗi prerender của `feature-back`)*: **Pass (exit code 0, 40/40 trang tĩnh & API route build thành công)**:
   - Tạo `src/types/bootstrap.d.ts` (`declare module "bootstrap";`) để sửa 5 lỗi `TS7016` tại `src/app/(main)/buy-now/page.tsx`.
   - Xóa hàm thừa `loginUser` (gọi `createAuthToken` đã bị xóa) trong `src/services/auth.service.ts` để sửa lỗi `TS2304`.
   - Bọc `<Suspense>` quanh `BuyNowContent` trong `src/app/(main)/buy-now/page.tsx` để sửa lỗi prerender `useSearchParams()` khi `next build`.

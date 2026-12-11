@@ -435,12 +435,7 @@ export default function SalePage() {
                     };
 
                     return (
-                      <div
-                        key={product.id}
-                        className="col-xl-3 col-lg-4 col-md-6 col-12"
-                      >
-                        <ProductCard product={cardProduct} />
-                      </div>
+                      <ProductCard key={product.id} product={cardProduct} />
                     );
                   })}
                 </div>
